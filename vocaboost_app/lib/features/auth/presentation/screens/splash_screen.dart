@@ -1,14 +1,78 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/placeholder_image.dart';
+import '../providers/auth_providers.dart';
 
 /// L10 Splash — logo + thương hiệu + spinner + trạng thái kiểm tra.
-class SplashScreen extends StatelessWidget {
+///
+/// Không treo vô hạn: nếu auth/profile chưa hoàn tất sau [timeout], hiển thị
+/// thông báo + nút "Thử lại" (invalidate provider để đăng ký lại stream auth).
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
+
+  @override
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends ConsumerState<SplashScreen> {
+  static const _timeout = Duration(seconds: 12);
+
+  Timer? _timer;
+  bool _timedOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(_timeout, () {
+      if (mounted) setState(() => _timedOut = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _retry() {
+    setState(() => _timedOut = false);
+    ref.invalidate(currentUserProfileProvider);
+    ref.invalidate(authStateProvider);
+    _timer = Timer(_timeout, () {
+      if (mounted) setState(() => _timedOut = true);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final onv = scheme.onSurfaceVariant;
+
+    final authAsync = ref.watch(authStateProvider);
+    final profileAsync = ref.watch(currentUserProfileProvider);
+    final signedIn = authAsync.value != null;
+
+    // Khi đã đăng nhập mà đọc hồ sơ lỗi → hiện lỗi cụ thể.
+    final String? profileError =
+        (signedIn && profileAsync.hasError) ? '${profileAsync.error}' : null;
+
+    final showAlert = _timedOut || profileError != null;
+
+    // Chẩn đoán cụ thể điểm đang treo để dễ xác định nguyên nhân.
+    final alertMessage = profileError ??
+        (authAsync.isLoading || authAsync.value == null
+            ? 'Chưa nhận được trạng thái đăng nhập từ Firebase Authentication.\n'
+                  '(stream auth chưa phát — kiểm tra Google Play services / thử lại).'
+            : profileAsync.isLoading
+                ? 'Đang chờ Firestore đọc hồ sơ người dùng (quá 12 giây).\n'
+                      'Kiểm tra kết nối tới Cloud Firestore.'
+                : 'Việc kiểm tra tài khoản chưa hoàn tất. Thử lại.');
+
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -30,27 +94,41 @@ class SplashScreen extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 'Học từ vựng tiếng Anh thông minh',
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodyMedium?.copyWith(color: onv),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 52),
-              SizedBox(
-                width: 32,
-                height: 32,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  backgroundColor: theme.colorScheme.secondaryContainer,
-                  valueColor: AlwaysStoppedAnimation(theme.colorScheme.primary),
+              if (!showAlert) ...[
+                SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3,
+                    backgroundColor: scheme.secondaryContainer,
+                    valueColor: AlwaysStoppedAnimation(scheme.primary),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Đang kiểm tra tài khoản…',
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                textAlign: TextAlign.center,
-              ),
+                const SizedBox(height: 16),
+                Text(
+                  'Đang kiểm tra tài khoản…',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: onv),
+                  textAlign: TextAlign.center,
+                ),
+              ] else ...[
+                Icon(Icons.wifi_off_outlined, size: 32, color: scheme.error),
+                const SizedBox(height: 12),
+                Text(
+                  alertMessage,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: onv),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                AppButton(
+                  label: 'Thử lại',
+                  variant: AppButtonVariant.outlined,
+                  onPressed: _retry,
+                ),
+              ],
             ],
           ),
         ),

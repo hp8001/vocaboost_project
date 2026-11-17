@@ -39,7 +39,9 @@ class TopicListScreen extends ConsumerWidget {
                           crossAxisCount: 2,
                           mainAxisSpacing: 16,
                           crossAxisSpacing: 32,
-                          childAspectRatio: 156 / 144,
+                          // Chiều cao ô cố định để tránh overflow trên màn hẹp
+                          // (nội dung thẻ cần ~144px; dùng 156 để có lề an toàn).
+                          mainAxisExtent: 156,
                         ),
                         itemCount: topics.length,
                         itemBuilder: (context, index) {

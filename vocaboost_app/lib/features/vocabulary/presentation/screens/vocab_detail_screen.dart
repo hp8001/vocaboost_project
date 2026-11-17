@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/services/tts_service.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../domain/vocabulary.dart';
 import '../providers/vocabulary_providers.dart';
@@ -34,34 +35,36 @@ class VocabDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _VocabDetailScreenState extends ConsumerState<VocabDetailScreen> {
+  late final TtsService _tts;
   bool _playing = false;
 
   @override
   void initState() {
     super.initState();
-    final tts = ref.read(ttsServiceProvider);
-    tts.onCompleted(() {
+    // Cất reference một lần: tránh dùng ref trong dispose (Riverpod 3.5
+    // cấm dùng ref khi widget đã/đang unmount).
+    _tts = ref.read(ttsServiceProvider);
+    _tts.onCompleted(() {
       if (mounted) setState(() => _playing = false);
     });
-    tts.onError((_) {
+    _tts.onError((_) {
       if (mounted) setState(() => _playing = false);
     });
-    unawaited(tts.initialize());
+    unawaited(_tts.initialize());
   }
 
   @override
   void dispose() {
-    unawaited(ref.read(ttsServiceProvider).stop());
+    unawaited(_tts.stop());
     super.dispose();
   }
 
   Future<void> _toggleSpeak(Vocabulary vocabulary) async {
-    final tts = ref.read(ttsServiceProvider);
     if (_playing) {
-      await tts.stop();
+      await _tts.stop();
       if (mounted) setState(() => _playing = false);
     } else {
-      await tts.speak(vocabulary.word);
+      await _tts.speak(vocabulary.word);
       if (mounted) setState(() => _playing = true);
     }
   }

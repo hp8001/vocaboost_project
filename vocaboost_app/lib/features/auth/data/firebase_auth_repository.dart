@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -96,7 +98,12 @@ class FirebaseAuthRepository implements AuthRepository {
     String? photoUrl,
   }) async {
     final docRef = firestore.collection('users').doc(user.uid);
-    final snapshot = await docRef.get();
+    final snapshot = await docRef.get().timeout(
+          const Duration(seconds: 20),
+          onTimeout: () => throw StateError(
+            'Không thể kết nối Firestore (20s) khi kiểm tra hồ sơ.',
+          ),
+        );
     if (snapshot.exists) return;
 
     final now = DateTime.now().toUtc();
@@ -120,11 +127,21 @@ class FirebaseAuthRepository implements AuthRepository {
       'dailyGoal': 10,
       'isDisabled': false,
       'createdAt': now,
-    });
+    }).timeout(
+      const Duration(seconds: 20),
+      onTimeout: () => throw StateError(
+        'Không thể ghi hồ sơ lên Firestore (20s).',
+      ),
+    );
   }
 
   Future<UserProfile?> _fetchProfile(String uid) async {
-    final doc = await firestore.collection('users').doc(uid).get();
+    final doc = await firestore.collection('users').doc(uid).get().timeout(
+          const Duration(seconds: 20),
+          onTimeout: () => throw StateError(
+            'Không thể kết nối Firestore (20s) khi đọc hồ sơ.',
+          ),
+        );
     if (!doc.exists) return null;
     final data = doc.data() as Map<String, dynamic>;
     final converted = <String, dynamic>{};

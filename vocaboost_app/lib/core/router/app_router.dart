@@ -30,10 +30,24 @@ abstract final class AppRouter {
       initialLocation: '/',
       refreshListenable: _RouterRefreshListenable(ref),
       redirect: (context, state) {
-        final decision = ref.read(authRedirectProvider);
-        final location = state.matchedLocation;
+        // Tính quyết định từ dữ liệu trực tiếp (read fresh) thay vì dựa vào
+        // cache của authRedirectProvider — tránh GoRouter nhận quyết định cũ
+        // khi provider dẫn xuất chưa được tính lại trên thiết bị thật.
+        final authState = ref.read(authStateProvider);
+        final profileAsync = ref.read(currentUserProfileProvider);
+        final onboardingSeen = ref.read(onboardingSeenProvider);
+        final isSignedIn = authState.value != null;
+        final isLoading =
+            authState.isLoading || (isSignedIn && profileAsync.isLoading);
+        final decision = decideAuthRedirect(
+          isLoading: isLoading,
+          isSignedIn: isSignedIn,
+          onboardingSeen: onboardingSeen,
+          role: profileAsync.value?.role,
+          isDisabled: profileAsync.value?.isDisabled,
+        );
         final allowed = _allowedPaths(decision.destination);
-        if (_isAllowed(location, allowed)) return null;
+        if (_isAllowed(state.matchedLocation, allowed)) return null;
         return allowed.first;
       },
       routes: [
@@ -109,3 +123,5 @@ class _RouterRefreshListenable extends ChangeNotifier {
     super.dispose();
   }
 }
+
+
