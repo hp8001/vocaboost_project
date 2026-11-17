@@ -55,5 +55,29 @@ void main() {
       await tester.pump();
       expect(focusNode.hasFocus, isTrue);
     });
+
+    testWidgets('toggles obscure visibility when enabled', (tester) async {
+      await tester.pumpWidget(
+        wrap(const AppTextField(
+          label: 'Mật khẩu',
+          obscureText: true,
+          obscureToggleEnabled: true,
+        )),
+      );
+
+      EditableText editable() =>
+          tester.widget<EditableText>(find.byType(EditableText));
+
+      // Mặc định ẩn → icon "mắt mở" (visibility).
+      expect(editable().obscureText, isTrue);
+      expect(find.byIcon(Icons.visibility), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.visibility));
+      await tester.pump();
+
+      // Sau khi bấm → hiện → icon "mắt gạch chéo" (visibility_off).
+      expect(editable().obscureText, isFalse);
+      expect(find.byIcon(Icons.visibility_off), findsOneWidget);
+    });
   });
 }

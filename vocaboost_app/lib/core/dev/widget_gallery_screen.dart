@@ -314,13 +314,20 @@ class _AppTextFieldSection extends StatelessWidget {
           child: AppTextField(label: 'Email', initialValue: 'ten@example.com'),
         ),
         _SampleTile(
-          label: 'trailing icon + obscure',
+          label: 'obscure + toggle ẩn/hiện',
           child: AppTextField(
             label: 'Mật khẩu',
             obscureText: true,
             initialValue: '••••••••',
+            obscureToggleEnabled: true,
+          ),
+        ),
+        _SampleTile(
+          label: 'trailing icon tĩnh',
+          child: AppTextField(
+            label: 'Tìm kiếm',
             trailingIcon:
-                Icon(Icons.visibility, size: 24, color: scheme.onSurfaceVariant),
+                Icon(Icons.search, size: 24, color: scheme.onSurfaceVariant),
           ),
         ),
         const _SampleTile(

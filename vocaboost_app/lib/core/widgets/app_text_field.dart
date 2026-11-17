@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 /// - Nhãn nổi gác lên viền (nền cùng màu surface, padding ngang 4),
 ///   đổi màu theo trạng thái (onv → pri → err).
 /// - Icon cuối 24×24 tại phải 12; helper line bên dưới (lỗi = màu error).
+/// - [obscureToggleEnabled] = true → tự render nút ẩn/hiện mật khẩu
+///   (Icons.visibility / visibility_off) thay cho [trailingIcon].
 class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
@@ -17,6 +19,7 @@ class AppTextField extends StatefulWidget {
     this.errorText,
     this.helperText,
     this.obscureText = false,
+    this.obscureToggleEnabled = false,
     this.enabled = true,
     this.keyboardType,
     this.textInputAction,
@@ -33,6 +36,7 @@ class AppTextField extends StatefulWidget {
   final String? errorText;
   final String? helperText;
   final bool obscureText;
+  final bool obscureToggleEnabled;
   final bool enabled;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
@@ -47,6 +51,7 @@ class AppTextField extends StatefulWidget {
 class _AppTextFieldState extends State<AppTextField> {
   late FocusNode _focusNode;
   late TextEditingController _controller;
+  late bool _obscureText;
 
   bool get _hasError => widget.errorText != null && widget.errorText!.isNotEmpty;
   bool get _hasHelper => widget.helperText != null && widget.helperText!.isNotEmpty;
@@ -56,6 +61,7 @@ class _AppTextFieldState extends State<AppTextField> {
     super.initState();
     _focusNode = widget.focusNode ?? FocusNode();
     _controller = widget.controller ?? TextEditingController(text: widget.initialValue);
+    _obscureText = widget.obscureText;
     _focusNode.addListener(_onFocusChanged);
   }
 
@@ -116,7 +122,9 @@ class _AppTextFieldState extends State<AppTextField> {
               ),
               Positioned(
                 left: 15,
-                right: widget.trailingIcon != null ? 48 : 12,
+                right: (widget.obscureToggleEnabled || widget.trailingIcon != null)
+                    ? 48
+                    : 12,
                 top: 0,
                 bottom: 0,
                 child: Center(
@@ -124,7 +132,9 @@ class _AppTextFieldState extends State<AppTextField> {
                     controller: _controller,
                     focusNode: _focusNode,
                     enabled: widget.enabled,
-                    obscureText: widget.obscureText,
+                    obscureText: widget.obscureToggleEnabled
+                        ? _obscureText
+                        : widget.obscureText,
                     keyboardType: widget.keyboardType,
                     textInputAction: widget.textInputAction,
                     onChanged: widget.onChanged,
@@ -137,7 +147,30 @@ class _AppTextFieldState extends State<AppTextField> {
                   ),
                 ),
               ),
-              if (widget.trailingIcon != null)
+              if (widget.obscureToggleEnabled)
+                Positioned(
+                  right: 8,
+                  top: 11,
+                  child: SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: IconButton(
+                      onPressed: () =>
+                          setState(() => _obscureText = !_obscureText),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      iconSize: 24,
+                      splashRadius: 16,
+                      tooltip: _obscureText ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+                      icon: Icon(
+                        _obscureText ? Icons.visibility : Icons.visibility_off,
+                        size: 24,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                )
+              else if (widget.trailingIcon != null)
                 Positioned(right: 12, top: 15, child: widget.trailingIcon!),
             ],
           ),
