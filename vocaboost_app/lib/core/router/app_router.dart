@@ -1,22 +1,111 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../features/admin/presentation/screens/admin_home_screen.dart';
+import '../../features/auth/domain/auth_destination.dart';
+import '../../features/auth/presentation/providers/auth_providers.dart';
+import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/onboarding_screen.dart';
+import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
+import '../../features/learning/presentation/screens/home_screen.dart';
+import '../../features/vocabulary/domain/vocabulary.dart';
+import '../../features/vocabulary/presentation/screens/topic_list_screen.dart';
+import '../../features/vocabulary/presentation/screens/vocab_detail_screen.dart';
+import '../../features/vocabulary/presentation/screens/vocab_list_screen.dart';
 import '../dev/widget_gallery_screen.dart';
 
+/// Key dùng chung để hiển thị SnackBar toàn ứng dụng
+/// (ví dụ thông báo "Tài khoản đã bị vô hiệu hóa").
+final rootScaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
+/// GoRouter provider — khởi tạo một lần, có redirect theo auth + role.
+final goRouterProvider = Provider<GoRouter>((ref) => AppRouter.create(ref));
+
 abstract final class AppRouter {
-  static final GoRouter router = GoRouter(
-    routes: [
-      GoRoute(
-        path: '/',
-        builder: (_, _) => const SplashScreen(),
-      ),
-      // Màn hình dev-only: bị loại bỏ hoàn toàn ở bản release
-      // (kDebugMode là hằng compile-time).
-      if (kDebugMode)
+  static GoRouter create(Ref ref) {
+    return GoRouter(
+      initialLocation: '/',
+      refreshListenable: _RouterRefreshListenable(ref),
+      redirect: (context, state) {
+        final decision = ref.read(authRedirectProvider);
+        final location = state.matchedLocation;
+        final allowed = _allowedPaths(decision.destination);
+        if (_isAllowed(location, allowed)) return null;
+        return allowed.first;
+      },
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const SplashScreen()),
+        GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+        GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+        GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+        GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+        GoRoute(path: '/admin', builder: (_, _) => const AdminHomeScreen()),
+        GoRoute(path: '/topics', builder: (_, _) => const TopicListScreen()),
         GoRoute(
-          path: '/dev/gallery',
-          builder: (_, _) => const WidgetGalleryScreen(),
+          path: '/topics/:topicId',
+          builder: (context, state) =>
+              VocabListScreen(topicId: state.pathParameters['topicId']!),
         ),
-    ],
-  );
+        GoRoute(
+          path: '/topics/:topicId/vocab/:wordId',
+          builder: (context, state) => VocabDetailScreen(
+            topicId: state.pathParameters['topicId']!,
+            wordId: state.pathParameters['wordId']!,
+            vocabulary: state.extra as Vocabulary?,
+          ),
+        ),
+        // Màn hình dev-only: bị loại bỏ hoàn toàn ở bản release.
+        if (kDebugMode)
+          GoRoute(path: '/dev/gallery', builder: (_, _) => const WidgetGalleryScreen()),
+      ],
+    );
+  }
+
+  /// Các path được phép hiển thị theo đích điều hướng hiện tại.
+  /// Guard route admin nằm ngay trong đây: người không phải admin khi
+  /// truy cập /admin sẽ bị redirect về /home (hoặc /login nếu chưa
+  /// đăng nhập).
+  static List<String> _allowedPaths(AuthDestination destination) {
+    return switch (destination) {
+      AuthDestination.splash => const ['/'],
+      AuthDestination.onboarding => const ['/onboarding'],
+      AuthDestination.login => const ['/login', '/register'],
+      AuthDestination.home => const ['/home', '/topics'],
+      AuthDestination.admin => const ['/admin'],
+    };
+  }
+
+  /// Kiểm tra đường dẫn hiện tại có nằm trong danh sách được phép không.
+  /// Khớp chính xác hoặc thuộc nhánh con (vd: `/topics/family` thuộc
+  /// `/topics`).
+  static bool _isAllowed(String location, List<String> allowed) {
+    for (final path in allowed) {
+      if (location == path || location.startsWith('$path/')) return true;
+    }
+    return false;
+  }
+}
+
+/// Báo cho GoRouter biết cần chạy lại redirect khi auth/profile/onboarding
+/// thay đổi.
+class _RouterRefreshListenable extends ChangeNotifier {
+  _RouterRefreshListenable(this._ref) {
+    _subscriptions.add(_ref.listen(authStateProvider, (_, _) => notifyListeners()));
+    _subscriptions.add(_ref.listen(currentUserProfileProvider, (_, _) => notifyListeners()));
+    _subscriptions.add(_ref.listen(onboardingSeenProvider, (_, _) => notifyListeners()));
+  }
+
+  final Ref _ref;
+  final List<ProviderSubscription<dynamic>> _subscriptions = [];
+
+  @override
+  void dispose() {
+    for (final subscription in _subscriptions) {
+      subscription.close();
+    }
+    super.dispose();
+  }
 }

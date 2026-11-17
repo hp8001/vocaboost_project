@@ -1,0 +1,38 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_top_bar.dart';
+
+/// Home placeholder — chỉ để route /home hoạt động.
+///
+/// P5: thêm lối vào tạm thời tới danh sách chủ đề (/topics) để flow
+/// "Xem chủ đề" chạm tới được; sẽ được thay bằng màn Home thật ở task sau.
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: const AppTopBar(title: 'Trang chủ'),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Home — sẽ hoàn thiện ở P5',
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            AppButton(
+              label: 'Xem chủ đề',
+              onPressed: () => context.go('/topics'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

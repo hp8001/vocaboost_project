@@ -1,0 +1,261 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_top_bar.dart';
+import '../../domain/vocabulary.dart';
+import '../providers/vocabulary_providers.dart';
+
+/// Chi tiết từ vựng — mẫu mặt sau thẻ L04: từ, IPA, từ loại, nghĩa,
+/// ví dụ song ngữ, nút nghe (flutter_tts en-US).
+///
+/// TTS khởi tạo an toàn (lười, trong initState) và dừng khi rời màn hình.
+class VocabDetailScreen extends ConsumerStatefulWidget {
+  const VocabDetailScreen({
+    super.key,
+    required this.topicId,
+    required this.wordId,
+    this.vocabulary,
+  });
+
+  final String topicId;
+  final String wordId;
+
+  /// Truyền từ màn danh sách (tránh chờ query). null khi vào thẳng bằng
+  /// deep-link → fallback qua [vocabularyByIdProvider].
+  final Vocabulary? vocabulary;
+
+  @override
+  ConsumerState<VocabDetailScreen> createState() => _VocabDetailScreenState();
+}
+
+class _VocabDetailScreenState extends ConsumerState<VocabDetailScreen> {
+  bool _playing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final tts = ref.read(ttsServiceProvider);
+    tts.onCompleted(() {
+      if (mounted) setState(() => _playing = false);
+    });
+    tts.onError((_) {
+      if (mounted) setState(() => _playing = false);
+    });
+    unawaited(tts.initialize());
+  }
+
+  @override
+  void dispose() {
+    unawaited(ref.read(ttsServiceProvider).stop());
+    super.dispose();
+  }
+
+  Future<void> _toggleSpeak(Vocabulary vocabulary) async {
+    final tts = ref.read(ttsServiceProvider);
+    if (_playing) {
+      await tts.stop();
+      if (mounted) setState(() => _playing = false);
+    } else {
+      await tts.speak(vocabulary.word);
+      if (mounted) setState(() => _playing = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    final topicAsync = ref.watch(topicByIdProvider(widget.topicId));
+    final vocabAsync = ref.watch(vocabularyByIdProvider(widget.wordId));
+
+    final title = topicAsync.value?.nameVi ?? 'Từ vựng';
+    final vocabulary = widget.vocabulary ?? vocabAsync.value;
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            AppTopBar(
+              title: title,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                color: scheme.onSurfaceVariant,
+                onPressed: () => context.pop(),
+              ),
+            ),
+            Expanded(
+              child: vocabulary != null
+                  ? ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        _VocabularyCard(
+                          vocabulary: vocabulary,
+                          playing: _playing,
+                          onSpeak: () => _toggleSpeak(vocabulary),
+                        ),
+                      ],
+                    )
+                  : vocabAsync.when(
+                      loading: () => const Center(child: CircularProgressIndicator()),
+                      error: (error, stackTrace) => _ErrorView(
+                        onRetry: () => ref.invalidate(
+                          vocabularyByIdProvider(widget.wordId),
+                        ),
+                      ),
+                      data: (_) => const _EmptyView(),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VocabularyCard extends StatelessWidget {
+  const _VocabularyCard({
+    required this.vocabulary,
+    required this.playing,
+    required this.onSpeak,
+  });
+
+  final Vocabulary vocabulary;
+  final bool playing;
+  final VoidCallback onSpeak;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return AppCard(
+      borderRadius: 16,
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(vocabulary.word, style: textTheme.headlineSmall),
+          const SizedBox(height: 12),
+          Text(
+            vocabulary.ipa,
+            style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _partOfSpeechLabel(vocabulary.partOfSpeech),
+            style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          Text(vocabulary.meaning, style: textTheme.bodyLarge),
+          const SizedBox(height: 24),
+          Container(height: 1, color: scheme.outlineVariant),
+          const SizedBox(height: 24),
+          Text(
+            vocabulary.exampleEn,
+            style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            vocabulary.exampleVi,
+            style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 16),
+          _SpeakerButton(playing: playing, onTap: onSpeak),
+        ],
+      ),
+    );
+  }
+
+  /// Ánh xạ mã từ loại trong schema (n/v/adj/adv) sang tiếng Việt.
+  static String _partOfSpeechLabel(String pos) => switch (pos) {
+        'n' => 'danh từ',
+        'v' => 'động từ',
+        'adj' => 'tính từ',
+        'adv' => 'trạng từ',
+        _ => pos,
+      };
+}
+
+class _SpeakerButton extends StatelessWidget {
+  const _SpeakerButton({required this.playing, required this.onTap});
+
+  final bool playing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: 48,
+          height: 48,
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.volume_up_outlined,
+            size: 24,
+            color: playing ? scheme.primary : scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  const _ErrorView({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Không thể tải chi tiết từ.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            AppButton(
+              label: 'Thử lại',
+              variant: AppButtonVariant.outlined,
+              onPressed: onRetry,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyView extends StatelessWidget {
+  const _EmptyView();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Text(
+        'Từ này không tồn tại.',
+        style: theme.textTheme.bodyMedium
+            ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
