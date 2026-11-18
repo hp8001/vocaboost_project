@@ -6,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../profile/domain/user_profile.dart';
 import '../../data/firebase_auth_repository.dart';
-import '../../domain/auth_destination.dart';
 import '../../domain/auth_repository.dart';
 import '../auth_error_info.dart';
 
@@ -34,11 +33,16 @@ final authStateProvider = StreamProvider<String?>(
   (ref) => ref.watch(authRepositoryProvider).observeAuthState(),
 );
 
-/// Hồ sơ users/{uid} của người dùng hiện tại.
-final currentUserProfileProvider = FutureProvider<UserProfile?>((ref) async {
+/// Hồ sơ users/{uid} của người dùng hiện tại (theo dõi realtime).
+///
+/// Là StreamProvider:
+/// - uid null → phát null;
+/// - uid đổi → hủy stream cũ, đăng ký lại stream của uid mới;
+/// - doc chưa tồn tại → phát null (rồi tự cập nhật khi doc được tạo).
+final currentUserProfileProvider = StreamProvider<UserProfile?>((ref) {
   final uid = ref.watch(authStateProvider).value;
-  if (uid == null) return null;
-  return ref.watch(authRepositoryProvider).fetchProfile(uid);
+  if (uid == null) return Stream.value(null);
+  return ref.watch(authRepositoryProvider).observeProfile(uid);
 });
 
 /// Cờ "đã xem onboarding" lưu trong shared_preferences.
@@ -56,26 +60,6 @@ class OnboardingSeenNotifier extends Notifier<bool> {
     state = true;
   }
 }
-
-/// Quyết định điều hướng hiện tại (đọc đồng bộ để dùng trong
-/// GoRouter redirect).
-final authRedirectProvider = Provider<AuthRedirectDecision>((ref) {
-  final authState = ref.watch(authStateProvider);
-  final profileAsync = ref.watch(currentUserProfileProvider);
-  final onboardingSeen = ref.watch(onboardingSeenProvider);
-
-  final isSignedIn = authState.value != null;
-  final profile = profileAsync.value;
-  final isLoading = authState.isLoading || (isSignedIn && profileAsync.isLoading);
-
-  return decideAuthRedirect(
-    isLoading: isLoading,
-    isSignedIn: isSignedIn,
-    onboardingSeen: onboardingSeen,
-    role: profile?.role,
-    isDisabled: profile?.isDisabled,
-  );
-});
 
 // ── Controller thao tác xác thực ──────────────────────────────
 final authControllerProvider =

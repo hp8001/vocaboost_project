@@ -3,14 +3,14 @@ import 'package:vocaboost_app/features/auth/domain/auth_destination.dart';
 
 void main() {
   group('decideAuthRedirect', () {
-    test('đang kiểm tra (loading) -> splash', () {
+    test('đang kiểm tra (auth loading) -> splash', () {
       final decision = decideAuthRedirect(
         isLoading: true,
         isSignedIn: false,
         onboardingSeen: false,
+        profileStatus: ProfileStatus.missing,
       );
       expect(decision.destination, AuthDestination.splash);
-      expect(decision.forceSignOut, isFalse);
     });
 
     test('chưa đăng nhập + chưa xem onboarding -> onboarding', () {
@@ -18,9 +18,9 @@ void main() {
         isLoading: false,
         isSignedIn: false,
         onboardingSeen: false,
+        profileStatus: ProfileStatus.missing,
       );
       expect(decision.destination, AuthDestination.onboarding);
-      expect(decision.forceSignOut, isFalse);
     });
 
     test('chưa đăng nhập + đã xem onboarding -> login', () {
@@ -28,54 +28,75 @@ void main() {
         isLoading: false,
         isSignedIn: false,
         onboardingSeen: true,
+        profileStatus: ProfileStatus.missing,
       );
       expect(decision.destination, AuthDestination.login);
     });
 
-    test('learner đã đăng nhập -> home', () {
+    test('hồ sơ đang tải (profileStatus=loading) -> splash', () {
       final decision = decideAuthRedirect(
         isLoading: false,
         isSignedIn: true,
         onboardingSeen: true,
+        profileStatus: ProfileStatus.loading,
+      );
+      expect(decision.destination, AuthDestination.splash);
+    });
+
+    test('lỗi đọc hồ sơ (profileStatus=error) -> splash', () {
+      final decision = decideAuthRedirect(
+        isLoading: false,
+        isSignedIn: true,
+        onboardingSeen: true,
+        profileStatus: ProfileStatus.error,
+      );
+      expect(decision.destination, AuthDestination.splash);
+    });
+
+    test('hồ sơ chưa tồn tại (profileStatus=missing) -> splash', () {
+      final decision = decideAuthRedirect(
+        isLoading: false,
+        isSignedIn: true,
+        onboardingSeen: true,
+        profileStatus: ProfileStatus.missing,
+      );
+      expect(decision.destination, AuthDestination.splash);
+    });
+
+    test('learner có hồ sơ hợp lệ -> home', () {
+      final decision = decideAuthRedirect(
+        isLoading: false,
+        isSignedIn: true,
+        onboardingSeen: true,
+        profileStatus: ProfileStatus.ready,
         role: 'learner',
         isDisabled: false,
       );
       expect(decision.destination, AuthDestination.home);
-      expect(decision.forceSignOut, isFalse);
     });
 
-    test('admin đã đăng nhập -> admin', () {
+    test('admin có hồ sơ hợp lệ -> admin', () {
       final decision = decideAuthRedirect(
         isLoading: false,
         isSignedIn: true,
         onboardingSeen: true,
+        profileStatus: ProfileStatus.ready,
         role: 'admin',
         isDisabled: false,
       );
       expect(decision.destination, AuthDestination.admin);
     });
 
-    test('bị khóa (isDisabled == true) -> login + cờ signOut', () {
+    test('bị khóa (isDisabled=true) -> login', () {
       final decision = decideAuthRedirect(
         isLoading: false,
         isSignedIn: true,
         onboardingSeen: true,
+        profileStatus: ProfileStatus.ready,
         role: 'learner',
         isDisabled: true,
       );
       expect(decision.destination, AuthDestination.login);
-      expect(decision.forceSignOut, isTrue);
-    });
-
-    test('role không xác định (null) mặc định learner -> home', () {
-      final decision = decideAuthRedirect(
-        isLoading: false,
-        isSignedIn: true,
-        onboardingSeen: true,
-        role: null,
-        isDisabled: false,
-      );
-      expect(decision.destination, AuthDestination.home);
     });
   });
 

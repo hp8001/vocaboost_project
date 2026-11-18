@@ -42,6 +42,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     setState(() => _timedOut = false);
     ref.invalidate(currentUserProfileProvider);
     ref.invalidate(authStateProvider);
+    // Hủy timer cũ trước khi tạo timer mới để không có 2 timer chạy song song.
+    _timer?.cancel();
     _timer = Timer(_timeout, () {
       if (mounted) setState(() => _timedOut = true);
     });
@@ -127,6 +129,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   label: 'Thử lại',
                   variant: AppButtonVariant.outlined,
                   onPressed: _retry,
+                ),
+                const SizedBox(height: 8),
+                // Khác biệt so với wireframe L10: nút "Đăng xuất" chỉ xuất hiện
+                // ở trạng thái lỗi/quá hạn để thoát khỏi phiên có Auth nhưng
+                // không có hồ sơ hợp lệ (tự chữa khi tạo hồ sơ thất bại).
+                AppButton(
+                  label: 'Đăng xuất',
+                  variant: AppButtonVariant.outlined,
+                  onPressed: () => ref.read(authRepositoryProvider).signOut(),
                 ),
               ],
             ],

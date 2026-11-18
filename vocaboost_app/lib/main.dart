@@ -29,9 +29,13 @@ class VocaBoostApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Theo dõi hồ sơ: tài khoản bị khóa (isDisabled == true) sẽ được tự
     // động đăng xuất + thông báo.
+    // Chỉ signOut + thông báo MỘT lần khi chuyển từ không-khóa sang khóa
+    // (so previous/next), tránh lặp khi hồ sơ tiếp tục cập nhật khi vẫn
+    // đang bị vô hiệu hóa.
     ref.listen(currentUserProfileProvider, (previous, next) {
-      final profile = next.value;
-      if (profile?.isDisabled == true) {
+      final wasDisabled = previous?.value?.isDisabled ?? false;
+      final nowDisabled = next.value?.isDisabled ?? false;
+      if (!wasDisabled && nowDisabled) {
         unawaited(ref.read(authRepositoryProvider).signOut());
         rootScaffoldMessengerKey.currentState
           ?..hideCurrentSnackBar()

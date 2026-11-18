@@ -25,4 +25,7 @@ abstract interface class AuthRepository {
 
   /// Đọc hồ sơ users/{uid}; null nếu document chưa tồn tại.
   Future<UserProfile?> fetchProfile(String uid);
+
+  /// Theo dõi hồ sơ users/{uid} theo thời gian thực (doc chưa có → null).
+  Stream<UserProfile?> observeProfile(String uid);
 }

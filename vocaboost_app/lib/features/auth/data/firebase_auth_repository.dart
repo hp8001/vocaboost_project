@@ -4,9 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-import '../../../core/utils/date_utils.dart';
 import '../../profile/domain/user_profile.dart';
 import '../domain/auth_repository.dart';
+import 'firestore_profile_source.dart';
 
 /// Cài đặt [AuthRepository] dùng Firebase Authentication + Cloud Firestore.
 ///
@@ -20,11 +20,14 @@ class FirebaseAuthRepository implements AuthRepository {
     required this.firebaseAuth,
     required this.firestore,
     required this.googleSignIn,
-  });
+  }) : _profileSource = FirestoreProfileSource(firestore);
 
   final FirebaseAuth firebaseAuth;
   final FirebaseFirestore firestore;
   final GoogleSignIn googleSignIn;
+
+  /// Hồ sơ users/{uid} — tách riêng để dễ kiểm thử với FakeFirebaseFirestore.
+  final FirestoreProfileSource _profileSource;
 
   @override
   Stream<String?> observeAuthState() =>
@@ -41,7 +44,11 @@ class FirebaseAuthRepository implements AuthRepository {
       password: password,
     );
     final user = credential.user!;
-    await _createProfileIfMissing(user, displayName: displayName);
+    await _profileSource.ensureProfileCreated(
+      uid: user.uid,
+      email: user.email ?? '',
+      displayName: displayName,
+    );
     return _requireProfile(user.uid);
   }
 
@@ -54,7 +61,14 @@ class FirebaseAuthRepository implements AuthRepository {
       email: email,
       password: password,
     );
-    return _requireProfile(credential.user!.uid);
+    final user = credential.user!;
+    // Tự chữa: tài khoản đã có Auth nhưng thiếu hồ sơ users/{uid}
+    // (ví dụ đăng ký bị gián đoạn) vẫn được tạo hồ sơ khi đăng nhập.
+    await _profileSource.ensureProfileCreated(
+      uid: user.uid,
+      email: user.email ?? '',
+    );
+    return _requireProfile(user.uid);
   }
 
   @override
@@ -70,8 +84,9 @@ class FirebaseAuthRepository implements AuthRepository {
       GoogleAuthProvider.credential(idToken: idToken),
     );
     final user = userCredential.user!;
-    await _createProfileIfMissing(
-      user,
+    await _profileSource.ensureProfileCreated(
+      uid: user.uid,
+      email: user.email ?? '',
       displayName: account.displayName,
       photoUrl: account.photoUrl,
     );
@@ -90,71 +105,13 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<UserProfile?> fetchProfile(String uid) => _fetchProfile(uid);
+  Future<UserProfile?> fetchProfile(String uid) => _profileSource.fetchProfile(uid);
 
-  Future<void> _createProfileIfMissing(
-    User user, {
-    String? displayName,
-    String? photoUrl,
-  }) async {
-    final docRef = firestore.collection('users').doc(user.uid);
-    final snapshot = await docRef.get().timeout(
-          const Duration(seconds: 20),
-          onTimeout: () => throw StateError(
-            'Không thể kết nối Firestore (20s) khi kiểm tra hồ sơ.',
-          ),
-        );
-    if (snapshot.exists) return;
-
-    final now = DateTime.now().toUtc();
-    final rawName = (displayName ?? user.displayName ?? '').trim();
-    final effectiveName = rawName.isEmpty ? 'Người dùng' : rawName;
-
-    await docRef.set(<String, dynamic>{
-      'uid': user.uid,
-      'displayName': effectiveName,
-      'email': user.email ?? '',
-      'photoUrl': photoUrl,
-      'role': 'learner',
-      'level': 1,
-      'totalXP': 0,
-      'currentStreak': 0,
-      'longestStreak': 0,
-      'lastStudyDate': null,
-      'weeklyXP': 0,
-      'weeklyXPResetAt': nextMondayStartUtc(now),
-      'totalWordsLearned': 0,
-      'dailyGoal': 10,
-      'isDisabled': false,
-      'createdAt': now,
-    }).timeout(
-      const Duration(seconds: 20),
-      onTimeout: () => throw StateError(
-        'Không thể ghi hồ sơ lên Firestore (20s).',
-      ),
-    );
-  }
-
-  Future<UserProfile?> _fetchProfile(String uid) async {
-    final doc = await firestore.collection('users').doc(uid).get().timeout(
-          const Duration(seconds: 20),
-          onTimeout: () => throw StateError(
-            'Không thể kết nối Firestore (20s) khi đọc hồ sơ.',
-          ),
-        );
-    if (!doc.exists) return null;
-    final data = doc.data() as Map<String, dynamic>;
-    final converted = <String, dynamic>{};
-    for (final entry in data.entries) {
-      converted[entry.key] = entry.value is Timestamp
-          ? (entry.value as Timestamp).toDate()
-          : entry.value;
-    }
-    return UserProfile.fromMap(converted);
-  }
+  @override
+  Stream<UserProfile?> observeProfile(String uid) => _profileSource.observeProfile(uid);
 
   Future<UserProfile> _requireProfile(String uid) async {
-    final profile = await _fetchProfile(uid);
+    final profile = await _profileSource.fetchProfile(uid);
     if (profile == null) {
       throw StateError('Không thể khởi tạo hồ sơ người dùng.');
     }

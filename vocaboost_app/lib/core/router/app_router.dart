@@ -33,18 +33,40 @@ abstract final class AppRouter {
         // Tính quyết định từ dữ liệu trực tiếp (read fresh) thay vì dựa vào
         // cache của authRedirectProvider — tránh GoRouter nhận quyết định cũ
         // khi provider dẫn xuất chưa được tính lại trên thiết bị thật.
+        //
+        // Lưu ý: AsyncValue của Riverpod 3 giữ lại giá trị cũ khi reload/lỗi.
+        // Nếu đã CÓ hồ sơ hợp lệ (cùng uid) thì bỏ qua loading/error thoáng qua,
+        // không đẩy user ra Splash khi đang ở route sâu.
         final authState = ref.read(authStateProvider);
         final profileAsync = ref.read(currentUserProfileProvider);
         final onboardingSeen = ref.read(onboardingSeenProvider);
-        final isSignedIn = authState.value != null;
-        final isLoading =
-            authState.isLoading || (isSignedIn && profileAsync.isLoading);
+
+        final uid = authState.value;
+        final isSignedIn = uid != null;
+
+        // Hồ sơ hợp lệ phải cùng uid hiện tại; giá trị cũ của uid khác
+        // (trong lúc chuyển tài khoản) không được tính.
+        final profile =
+            (isSignedIn && profileAsync.value?.uid == uid) ? profileAsync.value : null;
+
+        ProfileStatus profileStatus;
+        if (profile != null) {
+          profileStatus = ProfileStatus.ready;
+        } else if (isSignedIn && profileAsync.hasError) {
+          profileStatus = ProfileStatus.error;
+        } else if (isSignedIn && profileAsync.isLoading) {
+          profileStatus = ProfileStatus.loading;
+        } else {
+          profileStatus = ProfileStatus.missing;
+        }
+
         final decision = decideAuthRedirect(
-          isLoading: isLoading,
+          isLoading: authState.isLoading,
           isSignedIn: isSignedIn,
           onboardingSeen: onboardingSeen,
-          role: profileAsync.value?.role,
-          isDisabled: profileAsync.value?.isDisabled,
+          profileStatus: profileStatus,
+          role: profile?.role,
+          isDisabled: profile?.isDisabled,
         );
         final allowed = _allowedPaths(decision.destination);
         if (_isAllowed(state.matchedLocation, allowed)) return null;
