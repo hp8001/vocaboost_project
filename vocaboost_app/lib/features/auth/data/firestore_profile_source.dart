@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/utils/date_utils.dart';
 import '../../profile/domain/user_profile.dart';
+import '../../profile/domain/user_profile_snapshot.dart';
 
 /// Nguồn hồ sơ người dùng — chỉ phụ thuộc Cloud Firestore.
 ///
@@ -29,8 +30,13 @@ class FirestoreProfileSource {
   /// Theo dõi hồ sơ users/{uid} theo thời gian thực.
   ///
   /// Document không tồn tại → phát null; tạo/cập nhật doc → phát hồ sơ mới.
-  Stream<UserProfile?> observeProfile(String uid) =>
-      firestore.collection('users').doc(uid).snapshots().map(_profileFromSnapshot);
+  Stream<UserProfileSnapshot> observeProfile(String uid) =>
+      firestore.collection('users').doc(uid).snapshots(
+        includeMetadataChanges: true,
+      ).map((snapshot) => UserProfileSnapshot(
+            profile: _profileFromSnapshot(snapshot),
+            fromCache: snapshot.metadata.isFromCache,
+          ));
 
   /// Tạo hồ sơ mặc định nếu document chưa tồn tại (tự chữa tài khoản đã có
   /// Auth nhưng thiếu hồ sơ, vd. đăng ký bị gián đoạn giữa chừng).

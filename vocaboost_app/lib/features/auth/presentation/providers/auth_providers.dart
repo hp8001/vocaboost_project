@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../profile/domain/user_profile.dart';
+import '../../../profile/domain/user_profile_snapshot.dart';
 import '../../data/firebase_auth_repository.dart';
 import '../../domain/auth_repository.dart';
 import '../auth_error_info.dart';
@@ -42,7 +43,11 @@ final authStateProvider = StreamProvider<String?>(
 final currentUserProfileProvider = StreamProvider<UserProfile?>((ref) {
   final uid = ref.watch(authStateProvider).value;
   if (uid == null) return Stream.value(null);
-  return ref.watch(authRepositoryProvider).observeProfile(uid);
+  // Chính sách cache không đối xứng (xem isSafeProvisional): snapshot server
+  // luôn dùng; snapshot cache chỉ dùng khi là hồ sơ learner hợp lệ (offline).
+  return ref.watch(authRepositoryProvider).observeProfile(uid).where(
+        (snapshot) => !snapshot.fromCache || isSafeProvisional(snapshot),
+      ).map((snapshot) => snapshot.profile);
 });
 
 /// Cờ "đã xem onboarding" lưu trong shared_preferences.

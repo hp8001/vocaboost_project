@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../profile/domain/user_profile.dart';
+import '../../profile/domain/user_profile_snapshot.dart';
 import '../domain/auth_repository.dart';
 import 'firestore_profile_source.dart';
 
@@ -108,7 +109,7 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<UserProfile?> fetchProfile(String uid) => _profileSource.fetchProfile(uid);
 
   @override
-  Stream<UserProfile?> observeProfile(String uid) => _profileSource.observeProfile(uid);
+  Stream<UserProfileSnapshot> observeProfile(String uid) => _profileSource.observeProfile(uid);
 
   Future<UserProfile> _requireProfile(String uid) async {
     final profile = await _profileSource.fetchProfile(uid);

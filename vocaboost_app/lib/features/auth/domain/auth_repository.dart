@@ -1,4 +1,5 @@
 import '../../profile/domain/user_profile.dart';
+import '../../profile/domain/user_profile_snapshot.dart';
 
 /// Giao diện tầng dữ liệu Xác thực (P4).
 ///
@@ -26,6 +27,7 @@ abstract interface class AuthRepository {
   /// Đọc hồ sơ users/{uid}; null nếu document chưa tồn tại.
   Future<UserProfile?> fetchProfile(String uid);
 
-  /// Theo dõi hồ sơ users/{uid} theo thời gian thực (doc chưa có → null).
-  Stream<UserProfile?> observeProfile(String uid);
+  /// Theo dõi hồ sơ users/{uid} theo thời gian thực (doc chưa có → null),
+  /// kèm nguồn dữ liệu (server/cache) để quyết định hành vi.
+  Stream<UserProfileSnapshot> observeProfile(String uid);
 }

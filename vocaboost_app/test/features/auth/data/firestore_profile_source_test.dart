@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:vocaboost_app/features/auth/data/firestore_profile_source.dart';
 import 'package:vocaboost_app/features/profile/domain/user_profile.dart';
+import 'package:vocaboost_app/features/profile/domain/user_profile_snapshot.dart';
 
 const _uid = 'u1';
 
@@ -56,15 +57,17 @@ void main() {
       final db = FakeFirebaseFirestore();
       final source = FirestoreProfileSource(db);
 
-      final events = <UserProfile?>[];
-      final sub = source.observeProfile(_uid).listen(events.add);
+      final snapshots = <UserProfileSnapshot>[];
+      final sub = source.observeProfile(_uid).listen(snapshots.add);
       await _flush();
-      expect(events, [null]);
+      expect(snapshots.single.profile, isNull);
+      expect(snapshots.single.fromCache, isFalse);
 
       await db.collection('users').doc(_uid).set(_profileMap());
       await _flush();
-      expect(events.last, isNotNull);
-      expect(events.last!.uid, _uid);
+      expect(snapshots.last.profile, isNotNull);
+      expect(snapshots.last.profile!.uid, _uid);
+      expect(snapshots.last.fromCache, isFalse);
 
       await sub.cancel();
     });
@@ -75,13 +78,27 @@ void main() {
       final source = FirestoreProfileSource(db);
 
       final profiles = <UserProfile?>[];
-      final sub = source.observeProfile(_uid).listen(profiles.add);
+      final sub = source.observeProfile(_uid).listen((s) => profiles.add(s.profile));
       await _flush();
       expect(profiles.last!.totalXP, 10);
 
       await db.collection('users').doc(_uid).update({'totalXP': 50});
       await _flush();
       expect(profiles.last!.totalXP, 50);
+
+      await sub.cancel();
+    });
+
+    test('observeProfile qua FakeFirebaseFirestore luôn có fromCache == false', () async {
+      final db = FakeFirebaseFirestore();
+      await db.collection('users').doc(_uid).set(_profileMap());
+      final source = FirestoreProfileSource(db);
+
+      final snapshots = <UserProfileSnapshot>[];
+      final sub = source.observeProfile(_uid).listen(snapshots.add);
+      await _flush();
+      expect(snapshots.single.profile, isNotNull);
+      expect(snapshots.single.fromCache, isFalse);
 
       await sub.cancel();
     });
