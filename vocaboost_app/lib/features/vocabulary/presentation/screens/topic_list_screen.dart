@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_progress_bar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
+import '../../domain/offline_data_policy.dart';
 import '../../domain/topic.dart';
 import '../providers/vocabulary_providers.dart';
 
@@ -28,6 +29,9 @@ class TopicListScreen extends ConsumerWidget {
               child: topicsAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (error, stackTrace) => _ErrorView(
+                  message: error is OfflineDataUnavailableException
+                      ? 'Chưa có dữ liệu offline. Hãy kết nối mạng để tải.'
+                      : 'Không thể tải chủ đề.',
                   onRetry: () => ref.invalidate(topicListProvider),
                 ),
                 data: (topics) => topics.isEmpty
@@ -165,8 +169,9 @@ class _TopicBottomNav extends StatelessWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.onRetry});
+  const _ErrorView({required this.message, required this.onRetry});
 
+  final String message;
   final VoidCallback onRetry;
 
   @override
@@ -179,7 +184,7 @@ class _ErrorView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Không thể tải chủ đề.',
+              message,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),

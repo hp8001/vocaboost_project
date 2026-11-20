@@ -67,5 +67,18 @@ void main() {
 
       expect(await repo.fetchTopicById('missing'), isNull);
     });
+
+    test('fetchActiveTopics trả rỗng thật khi fromCache=false', () async {
+      // FakeFirebaseFirestore 4.5.0 luôn sinh SnapshotMetadata.isFromCache=false
+      // (không mô phỏng offline cache) nên nhánh "rỗng + fromCache=true → ném
+      // OfflineDataUnavailableException" không test được bằng fake; độ phủ bằng
+      // unit test hàm thuần ensureAvailable + kiểm thủ công trên máy thật.
+      final db = FakeFirebaseFirestore();
+      final repo = FirestoreTopicRepository(firestore: db);
+
+      final topics = await repo.fetchActiveTopics();
+
+      expect(topics, isEmpty);
+    });
   });
 }

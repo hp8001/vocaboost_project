@@ -9,6 +9,8 @@ import 'core/dev/firebase_smoke_test.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/providers/auth_providers.dart';
+import 'features/profile/domain/user_profile.dart';
+import 'features/vocabulary/presentation/providers/vocabulary_providers.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -20,6 +22,22 @@ Future<void> main() async {
     overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
     child: const VocaBoostApp(),
   ));
+}
+
+/// Kích hoạt prefetch dữ liệu offline khi hồ sơ hợp lệ (ready, không isDisabled).
+///
+/// Toàn bộ việc đọc coordinator và chạy `runIfDue` nằm trong MỘT hàm bọc
+/// try/catch nuốt mọi lỗi (best-effort) — không bao giờ làm sập app, kể cả
+/// khi provider chưa thể dựng (vd. trong test chưa override firestoreProvider).
+void _attemptOfflinePrefetch(WidgetRef ref, UserProfile? profile) {
+  if (profile == null || profile.isDisabled) return;
+  unawaited(() async {
+    try {
+      await ref.read(prefetchCoordinatorProvider).runIfDue();
+    } catch (_) {
+      // Best-effort: im lặng.
+    }
+  }());
 }
 
 class VocaBoostApp extends ConsumerWidget {
@@ -43,6 +61,11 @@ class VocaBoostApp extends ConsumerWidget {
             const SnackBar(content: Text('Tài khoản đã bị vô hiệu hóa')),
           );
       }
+    });
+
+    // Kích hoạt prefetch khi hồ sơ hợp lệ (throttle 24h nội bộ).
+    ref.listen(currentUserProfileProvider, (previous, next) {
+      _attemptOfflinePrefetch(ref, next.value);
     });
 
     return MaterialApp.router(

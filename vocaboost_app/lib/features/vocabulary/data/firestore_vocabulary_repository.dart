@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../domain/offline_data_policy.dart';
 import '../domain/vocabulary.dart';
 import '../domain/vocabulary_repository.dart';
 
@@ -20,6 +21,13 @@ class FirestoreVocabularyRepository implements VocabularyRepository {
         .where('isActive', isEqualTo: true)
         .get();
 
+    // Rỗng + fromCache ⇒ offline chưa có dữ liệu → báo lỗi miền thay vì
+    // trả danh sách rỗng (phân biệt với "rỗng thật" từ server).
+    ensureAvailable(
+      isEmpty: snapshot.docs.isEmpty,
+      fromCache: snapshot.metadata.isFromCache,
+    );
+
     final vocabularies = snapshot.docs
         .map((doc) => Vocabulary.fromMap({...doc.data(), 'id': doc.id}))
         .toList();
@@ -29,9 +37,28 @@ class FirestoreVocabularyRepository implements VocabularyRepository {
 
   @override
   Future<Vocabulary?> fetchVocabularyById(String id) async {
-    final doc = await firestore.collection('vocabularies').doc(id).get();
-    final data = doc.data();
-    if (!doc.exists || data == null) return null;
-    return Vocabulary.fromMap({...data, 'id': doc.id});
+    try {
+      final doc = await firestore.collection('vocabularies').doc(id).get();
+      if (!doc.exists) {
+        ensureAvailable(isEmpty: true, fromCache: doc.metadata.isFromCache);
+        return null;
+      }
+      final data = doc.data();
+      if (data == null) return null;
+      return Vocabulary.fromMap({...data, 'id': doc.id});
+    } on FirebaseException catch (e) {
+      if (isOfflineErrorCode(e.code)) {
+        throw const OfflineDataUnavailableException();
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> prefetchActiveVocabularies() async {
+    await firestore
+        .collection('vocabularies')
+        .where('isActive', isEqualTo: true)
+        .get(const GetOptions(source: Source.server));
   }
 }

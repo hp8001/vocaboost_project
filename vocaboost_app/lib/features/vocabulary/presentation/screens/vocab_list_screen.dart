@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_progress_bar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
+import '../../domain/offline_data_policy.dart';
 import '../providers/vocabulary_providers.dart';
 
 /// L13 — Danh sách từ trong một chủ đề.
@@ -50,6 +51,9 @@ class VocabListScreen extends ConsumerWidget {
               child: vocabAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (error, stackTrace) => _ErrorView(
+                  message: error is OfflineDataUnavailableException
+                      ? 'Chưa có dữ liệu offline. Hãy kết nối mạng để tải.'
+                      : 'Không thể tải danh sách từ.',
                   onRetry: () => ref.invalidate(vocabListProvider(topicId)),
                 ),
                 data: (vocabularies) => vocabularies.isEmpty
@@ -185,8 +189,9 @@ class _ProgressSummaryCard extends StatelessWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.onRetry});
+  const _ErrorView({required this.message, required this.onRetry});
 
+  final String message;
   final VoidCallback onRetry;
 
   @override
@@ -199,7 +204,7 @@ class _ErrorView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Không thể tải danh sách từ.',
+              message,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),

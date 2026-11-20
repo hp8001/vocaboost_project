@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/services/tts_service.dart';
 import '../../../../core/widgets/app_top_bar.dart';
+import '../../domain/offline_data_policy.dart';
 import '../../domain/vocabulary.dart';
 import '../providers/vocabulary_providers.dart';
 
@@ -106,6 +107,9 @@ class _VocabDetailScreenState extends ConsumerState<VocabDetailScreen> {
                   : vocabAsync.when(
                       loading: () => const Center(child: CircularProgressIndicator()),
                       error: (error, stackTrace) => _ErrorView(
+                        message: error is OfflineDataUnavailableException
+                            ? 'Chưa có dữ liệu offline. Hãy kết nối mạng để tải.'
+                            : 'Không thể tải chi tiết từ.',
                         onRetry: () => ref.invalidate(
                           vocabularyByIdProvider(widget.wordId),
                         ),
@@ -214,8 +218,9 @@ class _SpeakerButton extends StatelessWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.onRetry});
+  const _ErrorView({required this.message, required this.onRetry});
 
+  final String message;
   final VoidCallback onRetry;
 
   @override
@@ -228,7 +233,7 @@ class _ErrorView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Không thể tải chi tiết từ.',
+              message,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),

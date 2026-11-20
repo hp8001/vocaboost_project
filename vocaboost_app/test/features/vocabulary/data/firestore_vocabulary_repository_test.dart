@@ -93,5 +93,17 @@ void main() {
 
       expect(await repo.fetchVocabularyById('missing'), isNull);
     });
+
+    test('fetchActiveByTopic trả rỗng thật khi fromCache=false', () async {
+      // Xem comment về giới hạn fake trong firestore_topic_repository_test.dart:
+      // FakeFirebaseFirestore luôn sinh isFromCache=false nên nhánh ném
+      // OfflineDataUnavailableException không test được bằng fake.
+      final db = FakeFirebaseFirestore();
+      final repo = FirestoreVocabularyRepository(firestore: db);
+
+      final words = await repo.fetchActiveByTopic('family');
+
+      expect(words, isEmpty);
+    });
   });
 }
