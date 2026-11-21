@@ -122,6 +122,15 @@ class VocabListScreen extends ConsumerWidget {
                       ),
               ),
             ),
+            if (vocabAsync.hasValue && (vocabAsync.value?.isNotEmpty ?? false))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: AppButton(
+                  label: 'Học chủ đề này',
+                  expanded: true,
+                  onPressed: () => context.push('/learn/$topicId'),
+                ),
+              ),
           ],
         ),
       ),

@@ -361,4 +361,41 @@ void main() {
       expect(visited, isNot(contains('/admin')));
     });
   });
+  group('route /learn/:topicId', () {
+    testWidgets('learner truy cập /learn/family được phép', (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container = await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile());
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/home');
+
+      router.go('/learn/family');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(router.state.matchedLocation, '/learn/family');
+    });
+
+    testWidgets('admin mở /learn/family bị đưa về /admin', (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container = await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile(role: 'admin'));
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin');
+
+      router.go('/learn/family');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin');
+    });
+  });
+
 }

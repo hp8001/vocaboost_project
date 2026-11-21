@@ -57,7 +57,9 @@ class FakeVocabularyRepository implements VocabularyRepository {
     fetchActiveByTopicCalls++;
     final e = errorToThrow;
     if (e != null) throw e;
-    return vocabularies.where((v) => v.topicId == topicId).toList();
+    return vocabularies
+        .where((v) => v.topicId == topicId && v.isActive)
+        .toList();
   }
 
   @override

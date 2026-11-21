@@ -1,0 +1,19 @@
+import 'word_progress.dart';
+
+/// Giao diện tầng dữ liệu Tiến độ từ vựng (P7a).
+///
+/// Domain thuần Dart — cài đặt thật (Firestore) nằm ở tầng data.
+/// `uid` luôn được truyền từ lớp gọi (KHÔNG đọc FirebaseAuth ở lớp data).
+abstract interface class ProgressRepository {
+  /// Lấy toàn bộ tiến độ của [uid] trong chủ đề [topicId].
+  ///
+  /// Bản ghi có `state` lạ / không phân tích được sẽ bị bỏ qua (không crash).
+  /// Tiến độ rỗng là hợp lệ — KHÔNG dùng ensureAvailable.
+  Future<Map<String, WordProgress>> fetchByTopic({
+    required String uid,
+    required String topicId,
+  });
+
+  /// Lưu (upsert) một [WordProgress] của [uid] tại users/{uid}/word_progress/{wordId}.
+  Future<void> save({required String uid, required WordProgress progress});
+}
