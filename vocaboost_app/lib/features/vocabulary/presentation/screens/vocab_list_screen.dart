@@ -2,28 +2,80 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/navigation_utils.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_progress_bar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
+import '../../../../core/widgets/status_chip.dart';
+import '../../../learning/domain/word_progress.dart';
+import '../../../learning/domain/word_progress_status.dart';
+import '../../../learning/presentation/providers/learning_providers.dart';
 import '../../domain/offline_data_policy.dart';
+import '../../domain/vocabulary.dart';
 import '../providers/vocabulary_providers.dart';
 
-/// L13 — Danh sách từ trong một chủ đề.
-/// Chip lọc và chip trạng thái là placeholder (P5 chưa có dữ liệu FSRS).
-class VocabListScreen extends ConsumerWidget {
+/// Trạng thái lọc chip trên màn L13.
+enum VocabFilter { all, newWord, learning, review, mastered }
+
+extension VocabFilterX on VocabFilter {
+  String get label => switch (this) {
+        VocabFilter.all => 'Tất cả',
+        VocabFilter.newWord => 'Mới',
+        VocabFilter.learning => 'Đang học',
+        VocabFilter.review => 'Ôn lại',
+        VocabFilter.mastered => 'Thuần thục',
+      };
+
+  WordProgressStatus? get status => switch (this) {
+        VocabFilter.all => null,
+        VocabFilter.newWord => WordProgressStatus.newWord,
+        VocabFilter.learning => WordProgressStatus.learning,
+        VocabFilter.review => WordProgressStatus.review,
+        VocabFilter.mastered => WordProgressStatus.mastered,
+      };
+}
+
+StatusChipType statusChipType(WordProgressStatus status) => switch (status) {
+      WordProgressStatus.newWord => StatusChipType.neutral,
+      WordProgressStatus.learning => StatusChipType.primaryContainer,
+      WordProgressStatus.review => StatusChipType.warning,
+      WordProgressStatus.mastered => StatusChipType.success,
+    };
+
+/// L13 — Danh sách từ trong một chủ đề, nối tiến độ word_progress.
+class VocabListScreen extends ConsumerStatefulWidget {
   const VocabListScreen({super.key, required this.topicId});
 
   final String topicId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<VocabListScreen> createState() => _VocabListScreenState();
+}
+
+class _VocabListScreenState extends ConsumerState<VocabListScreen> {
+  VocabFilter _filter = VocabFilter.all;
+
+  List<Vocabulary> _applyFilter(
+    List<Vocabulary> all,
+    Map<String, WordProgress> progress,
+  ) {
+    final status = _filter.status;
+    if (status == null) return all;
+    return all
+        .where((v) => WordProgressClassifier.classify(progress[v.id]) == status)
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    final topicAsync = ref.watch(topicByIdProvider(topicId));
-    final vocabAsync = ref.watch(vocabListProvider(topicId));
+    final topicAsync = ref.watch(topicByIdProvider(widget.topicId));
+    final vocabAsync = ref.watch(vocabListProvider(widget.topicId));
+    final progressAsync = ref.watch(progressByTopicProvider(widget.topicId));
 
     final title = topicAsync.value?.nameVi ?? 'Từ vựng';
     final total = topicAsync.value?.totalWords ?? vocabAsync.value?.length ?? 0;
@@ -38,15 +90,33 @@ class VocabListScreen extends ConsumerWidget {
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back),
                 color: scheme.onSurfaceVariant,
-                onPressed: () => context.pop(),
+                onPressed: () => popOrGo(context, '/topics'),
               ),
               trailing: trailing,
             ),
-            const _FilterChips(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: _ProgressSummaryCard(total: total),
+            _FilterChips(
+              selected: _filter,
+              onSelected: (filter) => setState(() => _filter = filter),
             ),
+            if (progressAsync.hasError)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Text(
+                  'Chưa thể tải tiến độ học.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: _ProgressSummaryCard(
+                  total: total,
+                  vocabularies: vocabAsync.value,
+                  progress: progressAsync.value ?? const {},
+                ),
+              ),
             Expanded(
               child: vocabAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -54,72 +124,80 @@ class VocabListScreen extends ConsumerWidget {
                   message: error is OfflineDataUnavailableException
                       ? 'Chưa có dữ liệu offline. Hãy kết nối mạng để tải.'
                       : 'Không thể tải danh sách từ.',
-                  onRetry: () => ref.invalidate(vocabListProvider(topicId)),
+                  onRetry: () =>
+                      ref.invalidate(vocabListProvider(widget.topicId)),
                 ),
-                data: (vocabularies) => vocabularies.isEmpty
-                    ? const _EmptyView()
-                    : ListView.separated(
-                        padding: EdgeInsets.zero,
-                        itemCount: vocabularies.length,
-                        separatorBuilder: (context, index) => Container(
-                          height: 1,
-                          color: scheme.outlineVariant,
-                          margin: const EdgeInsets.symmetric(horizontal: 16),
+                data: (vocabularies) {
+                  final filtered = _applyFilter(
+                    vocabularies,
+                    progressAsync.value ?? const {},
+                  );
+                  if (filtered.isEmpty) {
+                    return _EmptyView(
+                      message: vocabularies.isEmpty
+                          ? 'Chủ đề này chưa có từ.'
+                          : 'Không có từ nào khớp bộ lọc.',
+                    );
+                  }
+                  return ListView.separated(
+                    padding: EdgeInsets.zero,
+                    itemCount: filtered.length,
+                    separatorBuilder: (context, index) => Container(
+                      height: 1,
+                      color: scheme.outlineVariant,
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                    ),
+                    itemBuilder: (context, index) {
+                      final vocabulary = filtered[index];
+                      final status = WordProgressClassifier.classify(
+                        (progressAsync.value ?? const {})[vocabulary.id],
+                      );
+                      return InkWell(
+                        onTap: () => context.push(
+                          '/topics/${widget.topicId}/vocab/${vocabulary.id}',
+                          extra: vocabulary,
                         ),
-                        itemBuilder: (context, index) {
-                          final vocabulary = vocabularies[index];
-                          return InkWell(
-                            onTap: () => context.push(
-                              '/topics/$topicId/vocab/${vocabulary.id}',
-                              extra: vocabulary,
-                            ),
-                            child: SizedBox(
-                              height: 72,
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 16),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            vocabulary.word,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: textTheme.bodyLarge,
-                                          ),
-                                          Text(
-                                            '${vocabulary.ipa} · ${vocabulary.meaning}',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: textTheme.bodyMedium?.copyWith(
-                                              color: scheme.onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ],
+                        child: SizedBox(
+                          height: 72,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        vocabulary.word,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.bodyLarge,
                                       ),
-                                    ),
-                                    const SizedBox(width: 16),
-                                    AppChip(
-                                      label: 'Mới',
-                                      selected: true,
-                                      selectedColor: scheme.surfaceContainerHigh,
-                                      selectedForegroundColor:
-                                          scheme.onSurfaceVariant,
-                                      showCheckWhenSelected: false,
-                                    ),
-                                  ],
+                                      Text(
+                                        '${vocabulary.ipa} · ${vocabulary.meaning}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
+                                const SizedBox(width: 16),
+                                StatusChip(
+                                  type: statusChipType(status),
+                                  label: status.label,
+                                ),
+                              ],
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
             ),
             if (vocabAsync.hasValue && (vocabAsync.value?.isNotEmpty ?? false))
@@ -128,7 +206,7 @@ class VocabListScreen extends ConsumerWidget {
                 child: AppButton(
                   label: 'Học chủ đề này',
                   expanded: true,
-                  onPressed: () => context.push('/learn/$topicId'),
+                  onPressed: () => context.push('/learn/${widget.topicId}'),
                 ),
               ),
           ],
@@ -139,7 +217,10 @@ class VocabListScreen extends ConsumerWidget {
 }
 
 class _FilterChips extends StatelessWidget {
-  const _FilterChips();
+  const _FilterChips({required this.selected, required this.onSelected});
+
+  final VocabFilter selected;
+  final ValueChanged<VocabFilter> onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -148,15 +229,15 @@ class _FilterChips extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(
         children: [
-          const AppChip(label: 'Tất cả', selected: true),
-          const SizedBox(width: 8),
-          const AppChip(label: 'Mới'),
-          const SizedBox(width: 8),
-          const AppChip(label: 'Đang học'),
-          const SizedBox(width: 8),
-          const AppChip(label: 'Ôn lại'),
-          const SizedBox(width: 8),
-          const AppChip(label: 'Thuần thục'),
+          for (final filter in VocabFilter.values) ...[
+            if (filter != VocabFilter.all) const SizedBox(width: 8),
+            AppChip(
+              label: filter.label,
+              selected: filter == selected,
+              showCheckWhenSelected: filter == VocabFilter.all,
+              onTap: () => onSelected(filter),
+            ),
+          ],
         ],
       ),
     );
@@ -164,16 +245,30 @@ class _FilterChips extends StatelessWidget {
 }
 
 class _ProgressSummaryCard extends StatelessWidget {
-  const _ProgressSummaryCard({required this.total});
+  const _ProgressSummaryCard({
+    required this.total,
+    required this.vocabularies,
+    required this.progress,
+  });
 
   final int total;
+  final List<Vocabulary>? vocabularies;
+  final Map<String, WordProgress> progress;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    const mastered = 0;
-    const percent = 0;
+
+    final words = vocabularies ?? const <Vocabulary>[];
+    final mastered = words
+        .where(
+          (v) =>
+              WordProgressClassifier.classify(progress[v.id]) ==
+              WordProgressStatus.mastered,
+        )
+        .length;
+    final percent = total == 0 ? 0 : (mastered * 100 / total).round();
 
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -182,10 +277,15 @@ class _ProgressSummaryCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Đã thuần thục $mastered/$total từ', style: textTheme.bodyMedium),
+              Text(
+                'Đã thuần thục $mastered/$total từ',
+                style: textTheme.bodyMedium,
+              ),
               Text(
                 '$percent% hoàn thành',
-                style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                style: textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -232,14 +332,17 @@ class _ErrorView extends StatelessWidget {
 }
 
 class _EmptyView extends StatelessWidget {
-  const _EmptyView();
+  const _EmptyView({required this.message});
+
+  final String message;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Center(
       child: Text(
-        'Chủ đề này chưa có từ.',
+        message,
+        textAlign: TextAlign.center,
         style: theme.textTheme.bodyMedium
             ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
       ),

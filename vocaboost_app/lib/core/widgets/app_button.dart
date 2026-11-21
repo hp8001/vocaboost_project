@@ -19,6 +19,7 @@ class AppButton extends StatelessWidget {
     this.variant = AppButtonVariant.filled,
     this.icon,
     this.expanded = false,
+    this.horizontalPadding = 24,
   });
 
   final String label;
@@ -26,6 +27,11 @@ class AppButton extends StatelessWidget {
   final AppButtonVariant variant;
   final Widget? icon;
   final bool expanded;
+
+  /// Padding ngang của phần thân nút (bên trong khung chạm 48). Mặc định 24
+  /// theo CSS `.btn`; để nhỏ hơn (vd. 8 trong hàng 4 nút rating L04) khi
+  /// hàng chật — không đổi hành vi các chỗ dùng cũ.
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +77,7 @@ class AppButton extends StatelessWidget {
               child: Container(
                 height: 40,
                 padding: EdgeInsets.symmetric(
-                  horizontal: variant == AppButtonVariant.text ? 12 : 24,
+                  horizontal: variant == AppButtonVariant.text ? 12 : horizontalPadding,
                 ),
                 decoration: BoxDecoration(
                   color: background,
@@ -85,7 +91,18 @@ class AppButton extends StatelessWidget {
                       icon!,
                       const SizedBox(width: 8),
                     ],
-                    Text(label, style: textStyle?.copyWith(color: foreground)),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.center,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textStyle?.copyWith(color: foreground),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
-enum StatusChipType { success, warning, error, info }
+enum StatusChipType { success, warning, error, info, primaryContainer, neutral }
 
 /// Pill trạng thái (theo mẫu A02/L17):
 /// - success: nền `--okc`, chữ `--ok`
@@ -23,6 +23,10 @@ class StatusChip extends StatelessWidget {
       StatusChipType.warning => (scheme.warningContainer, scheme.warning),
       StatusChipType.error => (scheme.errorContainer, scheme.error),
       StatusChipType.info => (scheme.secondaryContainer, scheme.onSecondaryContainer),
+      StatusChipType.primaryContainer =>
+        (scheme.primaryContainer, scheme.onPrimaryContainer),
+      StatusChipType.neutral =>
+        (scheme.surfaceContainerHigh, scheme.onSurfaceVariant),
     };
 
     return Container(

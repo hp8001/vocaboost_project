@@ -42,5 +42,21 @@ void main() {
       await tester.tap(find.text('Tắt'), warnIfMissed: false);
       expect(tapped, isFalse);
     });
+
+    testWidgets('nhãn dài không tràn khi nút bị bóp hẹp (horizontalPadding nhỏ)', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          SizedBox(
+            width: 56,
+            child: AppButton(
+              label: 'Học lại',
+              variant: AppButtonVariant.outlined,
+              horizontalPadding: 8,
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 }

@@ -415,4 +415,50 @@ void main() {
     });
   });
 
+  group('authStateProvider phát lại cùng uid', () {
+    test('không rebuild / không mất phiên (select không cần)', () async {
+      final uidController = StreamController<String?>.broadcast(sync: true);
+      addTearDown(uidController.close);
+
+      vocabRepo = FakeVocabularyRepository(
+        vocabularies: [
+          makeVocabulary(id: 'w1', word: 'mother'),
+          makeVocabulary(id: 'w2', word: 'father'),
+        ],
+      );
+      progressRepo = FakeProgressRepository();
+      sink = FakeStudySessionSink();
+
+      container = ProviderContainer(
+        overrides: [
+          authStateProvider.overrideWith((ref) => uidController.stream),
+          vocabularyRepositoryProvider.overrideWithValue(vocabRepo),
+          progressRepositoryProvider.overrideWithValue(progressRepo),
+          studySessionSinkProvider.overrideWithValue(sink),
+          nowProvider.overrideWithValue(() => t0),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final sub = container.listen(learningControllerProvider('family'), (_, _) {});
+      addTearDown(sub.close);
+
+      uidController.add('u1');
+      final state = await waitForStateOn(
+        container,
+        predicate: (s) => s is LearningActive,
+      );
+      expect(state, isA<LearningActive>());
+      expect(progressRepo.fetchByTopicCalls, 1);
+
+      // Phát lại CÙNG uid → không đọc lại, không reset phiên.
+      uidController.add('u1');
+      await Future<void>.delayed(Duration.zero);
+      expect(progressRepo.fetchByTopicCalls, 1);
+      expect(
+        container.read(learningControllerProvider('family')).value,
+        isA<LearningActive>(),
+      );
+    });
+  });
 }

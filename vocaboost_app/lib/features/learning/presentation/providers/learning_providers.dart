@@ -27,6 +27,47 @@ final studySessionSinkProvider = Provider<StudySessionSink>(
   (_) => const NoopStudySessionSink(),
 );
 
+/// Tiến độ học (users/{uid}/word_progress) của một chủ đề — dùng cho màn
+/// danh sách từ L13.
+///
+/// - Watch auth bằng `select`: chỉ rebuild khi UID đổi (cùng uid phát lại
+///   không gây đọc lại / làm mất phiên).
+/// - Khi auth đang loading → giữ trạng thái loading (không trả {} sớm rồi
+///   "đóng băng" như chưa có tiến độ).
+/// - uid null sau khi đã có giá trị (chưa đăng nhập) → {} (rỗng hợp lệ).
+/// - KHÔNG dùng ensureAvailable: tiến độ rỗng là hợp lệ.
+final progressByTopicProvider =
+    FutureProvider.autoDispose.family<Map<String, WordProgress>, String>(
+  (ref, topicId) async {
+    final uid = ref.watch(authStateProvider.select((a) => a.value));
+    final resolvedUid = uid ?? await _awaitFirstAuthValue(ref);
+    if (resolvedUid == null) return const <String, WordProgress>{};
+    return ref.watch(progressRepositoryProvider).fetchByTopic(
+          uid: resolvedUid,
+          topicId: topicId,
+        );
+  },
+);
+
+/// Chờ authStateProvider phát giá trị đầu tiên (trạng thái loading).
+/// Trả về uid (có thể null nếu người dùng chưa đăng nhập).
+Future<String?> _awaitFirstAuthValue(Ref ref) async {
+  var auth = ref.read(authStateProvider);
+  if (auth.hasValue) return auth.value;
+  final completer = Completer<String?>();
+  final subscription = ref.listen(authStateProvider, (previous, next) {
+    if (next.hasValue && !completer.isCompleted) completer.complete(next.value);
+  });
+  // Kiểm tra lại sau khi đã subscribe (tránh mất event giữa read và listen).
+  auth = ref.read(authStateProvider);
+  if (auth.hasValue && !completer.isCompleted) completer.complete(auth.value);
+  try {
+    return await completer.future;
+  } finally {
+    subscription.close();
+  }
+}
+
 /// Controller phiên học L04 theo chủ đề.
 final learningControllerProvider =
     AsyncNotifierProvider.autoDispose.family<LearningController, LearningState, String>(

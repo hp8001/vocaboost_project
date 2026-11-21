@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+import '../../../../core/router/navigation_utils.dart';
 
 import '../../../../core/services/tts_service.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -61,9 +61,18 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
     }
   }
 
+  /// Thoát khỏi màn học: làm mới tiến độ cho L13 TRƯỚC khi điều hướng,
+  /// rồi pop (nếu có trang dưới) hoặc fallback go về [fallbackPath].
+  void _leave({required String fallbackPath}) {
+    ref.invalidate(progressByTopicProvider(widget.topicId));
+    if (!mounted) return;
+    popOrGo(context, fallbackPath);
+  }
+
   void _handleBack() {
     ref.read(learningControllerProvider(widget.topicId).notifier).exitEarly();
-    if (context.mounted && context.canPop()) context.pop();
+    if (!mounted) return;
+    _leave(fallbackPath: '/topics/${widget.topicId}');
   }
 
   @override
@@ -117,7 +126,11 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
                           learningControllerProvider(widget.topicId),
                         ),
                       ),
-                    LearningEmpty() => const _EmptyView(),
+                    LearningEmpty() => _EmptyView(
+                        onBack: () => _leave(
+                          fallbackPath: '/topics/${widget.topicId}',
+                        ),
+                      ),
                     LearningActive() => _buildActive(learning),
                     LearningCompleted(:final summary) => _buildCompleted(summary),
                   },
@@ -137,12 +150,17 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: AppProgressBar(value: state.progress),
         ),
+        const SizedBox(height: 16),
+        // Thẻ cao CỐ ĐỊNH 360 (wireframe L04), phần còn lại để trống; nội dung
+        // cuộn được để không bao giờ overflow trên màn thấp hoặc chữ lớn.
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(
               children: [
-                Expanded(
+                SizedBox(
+                  width: double.infinity,
+                  height: 360,
                   child: _FlipCard(
                     isFlipped: state.isFlipped,
                     onTap: () => ref
@@ -154,10 +172,13 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
                 ),
                 if (state.isFlipped) ...[
                   const SizedBox(height: 16),
-                  _RatingButtons(
-                    onRate: (rating) => ref
-                        .read(learningControllerProvider(widget.topicId).notifier)
-                        .rate(rating),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: _RatingButtons(
+                      onRate: (rating) => ref
+                          .read(learningControllerProvider(widget.topicId).notifier)
+                          .rate(rating),
+                    ),
                   ),
                 ],
               ],
@@ -173,27 +194,43 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
     return AppCard(
       borderRadius: 16,
       padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            children: [
-              const SizedBox(height: 16),
-              Text(vocab.word, style: theme.textTheme.headlineSmall),
-              const SizedBox(height: 8),
-              _SpeakerButton(
-                playing: _playing,
-                onTap: () => _toggleSpeak(vocab.word),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      children: [
+                        const SizedBox(height: 16),
+                        Text(
+                          vocab.word,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 8),
+                        _SpeakerButton(
+                          playing: _playing,
+                          onTap: () => _toggleSpeak(vocab.word),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      'Chạm để lật thẻ',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
-          Text(
-            'Chạm để lật thẻ',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -204,57 +241,67 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
     return AppCard(
       borderRadius: 16,
       padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(vocab.word, style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 4),
-          Text(
-            vocab.ipa,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            _partOfSpeechLabel(vocab.partOfSpeech),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(vocab.meaning, style: theme.textTheme.bodyLarge),
-          const SizedBox(height: 16),
-          Container(height: 1, color: scheme.outlineVariant),
-          const SizedBox(height: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  vocab.exampleEn,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(vocab.word, style: theme.textTheme.headlineSmall),
+                        const SizedBox(height: 4),
+                        Text(
+                          vocab.ipa,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _partOfSpeechLabel(vocab.partOfSpeech),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(vocab.meaning, style: theme.textTheme.bodyLarge),
+                        const SizedBox(height: 16),
+                        Container(height: 1, color: scheme.outlineVariant),
+                        const SizedBox(height: 16),
+                        Text(
+                          vocab.exampleEn,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          vocab.exampleVi,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: _SpeakerButton(
+                        playing: _playing,
+                        onTap: () => _toggleSpeak(vocab.word),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  vocab.exampleVi,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: _SpeakerButton(
-              playing: _playing,
-              onTap: () => _toggleSpeak(vocab.word),
-            ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -280,7 +327,8 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
               AppButton(
                 label: 'Xong',
                 expanded: true,
-                onPressed: () => context.go('/topics/${widget.topicId}'),
+                onPressed: () =>
+                    _leave(fallbackPath: '/topics/${widget.topicId}'),
               ),
             ],
           ),
@@ -290,6 +338,8 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
   }
 }
 
+/// Thẻ học — đổi mặt TRỰC TIẾP (không animation xoay: user quyết định bỏ
+/// hiệu ứng flip để tránh chữ bị ngược như soi gương khi chạm nút loa).
 class _FlipCard extends StatelessWidget {
   const _FlipCard({
     required this.front,
@@ -303,32 +353,11 @@ class _FlipCard extends StatelessWidget {
   final bool isFlipped;
   final VoidCallback onTap;
 
-  static const _frontKey = ValueKey('flashcard-front');
-  static const _backKey = ValueKey('flashcard-back');
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
-        switchInCurve: Curves.easeInOut,
-        switchOutCurve: Curves.easeInOut,
-        transitionBuilder: (child, animation) {
-          final angle = animation.value * 3.141592653589793;
-          final isFront = child.key == _frontKey;
-          return Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.001)
-              ..rotateY(isFront ? -angle : angle),
-            child: child,
-          );
-        },
-        child: isFlipped
-            ? KeyedSubtree(key: _backKey, child: back)
-            : KeyedSubtree(key: _frontKey, child: front),
-      ),
+      child: isFlipped ? back : front,
     );
   }
 }
@@ -355,6 +384,7 @@ class _RatingButtons extends StatelessWidget {
             child: AppButton(
               label: label,
               variant: AppButtonVariant.outlined,
+              horizontalPadding: 8,
               onPressed: () => onRate(rating),
             ),
           ),
@@ -453,7 +483,9 @@ class _ErrorView extends StatelessWidget {
 }
 
 class _EmptyView extends StatelessWidget {
-  const _EmptyView();
+  const _EmptyView({required this.onBack});
+
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -475,7 +507,7 @@ class _EmptyView extends StatelessWidget {
             AppButton(
               label: 'Quay lại',
               variant: AppButtonVariant.outlined,
-              onPressed: () => context.pop(),
+              onPressed: onBack,
             ),
           ],
         ),
