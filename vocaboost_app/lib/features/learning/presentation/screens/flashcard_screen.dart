@@ -10,10 +10,10 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_progress_bar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../vocabulary/domain/offline_data_policy.dart';
-import '../../../vocabulary/domain/vocabulary.dart';
 import '../../../vocabulary/presentation/providers/vocabulary_providers.dart';
 import '../../domain/session_summary.dart';
 import '../providers/learning_providers.dart';
+import '../widgets/vocab_cards.dart';
 
 /// L04 — Học từ mới bằng thẻ lật (route /learn/:topicId).
 ///
@@ -166,15 +166,15 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
                     onTap: () => ref
                         .read(learningControllerProvider(widget.topicId).notifier)
                         .flipCard(),
-                    front: _buildFront(vocab),
-                    back: _buildBack(vocab),
+                    front: VocabCardFront(vocab: vocab, isSpeaking: _playing, onSpeak: () => _toggleSpeak(vocab.word)),
+                    back: VocabCardBack(vocab: vocab, isSpeaking: _playing, onSpeak: () => _toggleSpeak(vocab.word)),
                   ),
                 ),
                 if (state.isFlipped) ...[
                   const SizedBox(height: 16),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: _RatingButtons(
+                    child: RatingButtons(
                       onRate: (rating) => ref
                           .read(learningControllerProvider(widget.topicId).notifier)
                           .rate(rating),
@@ -186,123 +186,6 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildFront(Vocabulary vocab) {
-    final theme = Theme.of(context);
-    return AppCard(
-      borderRadius: 16,
-      padding: const EdgeInsets.all(24),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      children: [
-                        const SizedBox(height: 16),
-                        Text(
-                          vocab.word,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: 8),
-                        _SpeakerButton(
-                          playing: _playing,
-                          onTap: () => _toggleSpeak(vocab.word),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      'Chạm để lật thẻ',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildBack(Vocabulary vocab) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return AppCard(
-      borderRadius: 16,
-      padding: const EdgeInsets.all(24),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(vocab.word, style: theme.textTheme.headlineSmall),
-                        const SizedBox(height: 4),
-                        Text(
-                          vocab.ipa,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _partOfSpeechLabel(vocab.partOfSpeech),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(vocab.meaning, style: theme.textTheme.bodyLarge),
-                        const SizedBox(height: 16),
-                        Container(height: 1, color: scheme.outlineVariant),
-                        const SizedBox(height: 16),
-                        Text(
-                          vocab.exampleEn,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          vocab.exampleVi,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: _SpeakerButton(
-                        playing: _playing,
-                        onTap: () => _toggleSpeak(vocab.word),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
     );
   }
 
@@ -358,67 +241,6 @@ class _FlipCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: isFlipped ? back : front,
-    );
-  }
-}
-
-class _RatingButtons extends StatelessWidget {
-  const _RatingButtons({required this.onRate});
-
-  final ValueChanged<int> onRate;
-
-  static const List<(String, int)> _options = [
-    ('Học lại', 1),
-    ('Khó', 2),
-    ('Tốt', 3),
-    ('Dễ', 4),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (final (label, rating) in _options) ...[
-          if (rating > 1) const SizedBox(width: 8),
-          Expanded(
-            child: AppButton(
-              label: label,
-              variant: AppButtonVariant.outlined,
-              horizontalPadding: 8,
-              onPressed: () => onRate(rating),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _SpeakerButton extends StatelessWidget {
-  const _SpeakerButton({required this.playing, required this.onTap});
-
-  final bool playing;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: 48,
-          height: 48,
-          alignment: Alignment.center,
-          child: Icon(
-            Icons.volume_up_outlined,
-            size: 24,
-            color: playing ? scheme.primary : scheme.onSurfaceVariant,
-          ),
-        ),
-      ),
     );
   }
 }
@@ -515,12 +337,3 @@ class _EmptyView extends StatelessWidget {
     );
   }
 }
-
-String _partOfSpeechLabel(String pos) => switch (pos) {
-      'n' => 'danh từ',
-      'v' => 'động từ',
-      'adj' => 'tính từ',
-      'adv' => 'trạng từ',
-      _ => pos,
-    };
-

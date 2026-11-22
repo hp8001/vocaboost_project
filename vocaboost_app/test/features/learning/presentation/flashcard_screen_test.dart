@@ -439,4 +439,15 @@ void main() {
     expect(sink.accepted, hasLength(1));
     expect(router.state.matchedLocation, '/topics/family');
   });
+
+  testWidgets('nút loa không lật thẻ', (tester) async {
+    await pumpScreen(tester);
+    await settle(tester);
+    expect(find.text('Chạm để lật thẻ'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.volume_up_outlined));
+    await tester.pump();
+    expect(find.text('Chạm để lật thẻ'), findsOneWidget);
+    expect(find.text('Tốt'), findsNothing);
+    expect(find.text('Dễ'), findsNothing);
+  });
 }
