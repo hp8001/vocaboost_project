@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:vocaboost_app/features/learning/domain/progress_repository.dart';
 import 'package:vocaboost_app/features/learning/domain/word_progress.dart';
 
-/// Fake [ProgressRepository] cho test controller (P7a-1).
+/// Fake [ProgressRepository] cho test controller (P7a-1 / P7a-2).
 class FakeProgressRepository implements ProgressRepository {
   FakeProgressRepository({this.progressByWord = const {}, this.errorToThrow});
 
@@ -18,6 +18,7 @@ class FakeProgressRepository implements ProgressRepository {
 
   final List<WordProgress> saved = [];
   int fetchByTopicCalls = 0;
+  int fetchDueCalls = 0;
 
   @override
   Future<Map<String, WordProgress>> fetchByTopic({
@@ -28,6 +29,21 @@ class FakeProgressRepository implements ProgressRepository {
     final e = errorToThrow;
     if (e != null) throw e;
     return progressByWord;
+  }
+
+  @override
+  Future<List<WordProgress>> fetchDue({
+    required String uid,
+    required DateTime now,
+  }) async {
+    fetchDueCalls++;
+    final e = errorToThrow;
+    if (e != null) throw e;
+    final due = progressByWord.values
+        .where((p) => !p.nextReviewDate.isAfter(now.toUtc()))
+        .toList()
+      ..sort((a, b) => a.nextReviewDate.compareTo(b.nextReviewDate));
+    return due;
   }
 
   @override

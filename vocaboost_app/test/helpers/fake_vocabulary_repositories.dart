@@ -50,6 +50,7 @@ class FakeVocabularyRepository implements VocabularyRepository {
 
   int fetchActiveByTopicCalls = 0;
   int fetchVocabularyByIdCalls = 0;
+  int fetchAllActiveCalls = 0;
   int prefetchActiveVocabulariesCalls = 0;
 
   @override
@@ -71,6 +72,14 @@ class FakeVocabularyRepository implements VocabularyRepository {
       if (v.id == id) return v;
     }
     return null;
+  }
+
+  @override
+  Future<List<Vocabulary>> fetchAllActive() async {
+    fetchAllActiveCalls++;
+    final e = errorToThrow;
+    if (e != null) throw e;
+    return vocabularies.where((v) => v.isActive).toList();
   }
 
   @override

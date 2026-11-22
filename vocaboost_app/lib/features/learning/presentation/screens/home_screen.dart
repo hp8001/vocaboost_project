@@ -30,6 +30,13 @@ class HomeScreen extends StatelessWidget {
               label: 'Xem chủ đề',
               onPressed: () => context.go('/topics'),
             ),
+            const SizedBox(height: 12),
+            // TODO(P8): thay bằng Home thật.
+            AppButton(
+              label: 'Ôn tập',
+              variant: AppButtonVariant.outlined,
+              onPressed: () => context.push('/review'),
+            ),
           ],
         ),
       ),

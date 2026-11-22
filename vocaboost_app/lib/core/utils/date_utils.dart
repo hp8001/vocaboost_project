@@ -16,3 +16,11 @@ DateTime nextMondayStartUtc(DateTime now) {
   );
   return nextMondayLocal.subtract(const Duration(hours: 7));
 }
+/// Định dạng ngày theo giờ Việt Nam (UTC+7): dd/MM/yyyy.
+/// Luôn chuẩn hóa về UTC trước khi cộng 7 giờ (không phụ thuộc đầu vào).
+String formatVietnamDate(DateTime dateTime) {
+  final vn = dateTime.toUtc().add(const Duration(hours: 7));
+  final day = vn.day.toString().padLeft(2, '0');
+  final month = vn.month.toString().padLeft(2, '0');
+  return '$day/$month/${vn.year}';
+}

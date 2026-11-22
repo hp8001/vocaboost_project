@@ -21,8 +21,6 @@ class FirestoreVocabularyRepository implements VocabularyRepository {
         .where('isActive', isEqualTo: true)
         .get();
 
-    // Rỗng + fromCache ⇒ offline chưa có dữ liệu → báo lỗi miền thay vì
-    // trả danh sách rỗng (phân biệt với "rỗng thật" từ server).
     ensureAvailable(
       isEmpty: snapshot.docs.isEmpty,
       fromCache: snapshot.metadata.isFromCache,
@@ -52,6 +50,25 @@ class FirestoreVocabularyRepository implements VocabularyRepository {
       }
       rethrow;
     }
+  }
+
+  @override
+  Future<List<Vocabulary>> fetchAllActive() async {
+    final snapshot = await firestore
+        .collection('vocabularies')
+        .where('isActive', isEqualTo: true)
+        .get();
+
+    ensureAvailable(
+      isEmpty: snapshot.docs.isEmpty,
+      fromCache: snapshot.metadata.isFromCache,
+    );
+
+    final vocabularies = snapshot.docs
+        .map((doc) => Vocabulary.fromMap({...doc.data(), 'id': doc.id}))
+        .toList();
+    vocabularies.sort((a, b) => a.word.compareTo(b.word));
+    return vocabularies;
   }
 
   @override

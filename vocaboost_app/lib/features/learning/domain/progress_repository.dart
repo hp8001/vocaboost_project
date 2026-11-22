@@ -14,6 +14,14 @@ abstract interface class ProgressRepository {
     required String topicId,
   });
 
+  /// Lấy danh sách tiến độ đến hạn ôn tập của [uid] tại thời điểm [now]
+  /// (nextReviewDate ≤ now), sắp xếp theo nextReviewDate tăng dần.
+  /// State lạ / malformed bị bỏ qua (không crash).
+  Future<List<WordProgress>> fetchDue({
+    required String uid,
+    required DateTime now,
+  });
+
   /// Lưu (upsert) một [WordProgress] của [uid] tại users/{uid}/word_progress/{wordId}.
   Future<void> save({required String uid, required WordProgress progress});
 }

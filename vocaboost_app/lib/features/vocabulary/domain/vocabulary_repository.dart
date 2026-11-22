@@ -18,6 +18,10 @@ abstract interface class VocabularyRepository {
   /// cache cục bộ (offline) hoặc Firebase báo lỗi unavailable.
   Future<Vocabulary?> fetchVocabularyById(String id);
 
+  /// Lấy toàn bộ từ đang hoạt động (isActive == true) để ôn tập (L05).
+  /// Ném [OfflineDataUnavailableException] khi kết quả rỗng từ cache cục bộ.
+  Future<List<Vocabulary>> fetchAllActive();
+
   /// Tải sẵn toàn bộ từ đang hoạt động từ server (Source.server) vào cache
   /// cục bộ. Best-effort: lỗi/offline/timeout do lớp gọi xử lý
   /// (xem `PrefetchCoordinator`).

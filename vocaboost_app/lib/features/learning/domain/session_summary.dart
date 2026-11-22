@@ -1,8 +1,11 @@
 import '../../../core/constants/fsrs_constants.dart';
 
+/// Loại phiên học (P7a-2): learn (học từ mới) và review (ôn tập).
+enum SessionType { learn, review }
+
 /// Tổng kết một phiên học (loại learn/review) — thuần Dart.
 ///
-/// P8 sẽ dùng [StudySessionSink] để ghi vào `users/{uid}/sessions`.
+/// P8 sẽ dùng [StudySessionSink] để ghi vào users/{uid}/sessions.
 class SessionSummary {
   SessionSummary({
     required this.startedAt,
@@ -11,6 +14,7 @@ class SessionSummary {
     required this.correctCount,
     required this.incorrectCount,
     required Map<int, int> ratingCounts,
+    this.sessionType = SessionType.learn,
   }) : _ratingCounts = Map.unmodifiable(ratingCounts);
 
   final DateTime startedAt;
@@ -18,6 +22,7 @@ class SessionSummary {
   final int wordsStudied;
   final int correctCount;
   final int incorrectCount;
+  final SessionType sessionType;
 
   /// Số lượt theo từng rating 1–4.
   final Map<int, int> _ratingCounts;
@@ -37,6 +42,7 @@ class SessionSummary {
         wordsStudied == other.wordsStudied &&
         correctCount == other.correctCount &&
         incorrectCount == other.incorrectCount &&
+        sessionType == other.sessionType &&
         _mapsEqual(ratingCounts, other.ratingCounts);
   }
 
@@ -47,6 +53,7 @@ class SessionSummary {
         wordsStudied,
         correctCount,
         incorrectCount,
+        sessionType,
         Object.hashAllUnordered(
           ratingCounts.entries.map((e) => Object.hash(e.key, e.value)),
         ),
@@ -63,5 +70,5 @@ class SessionSummary {
   @override
   String toString() =>
       'SessionSummary(wordsStudied: $wordsStudied, correct: $correctCount, '
-      'incorrect: $incorrectCount)';
+      'incorrect: $incorrectCount, type: $sessionType)';
 }

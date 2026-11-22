@@ -27,29 +27,28 @@ class FirestoreProgressRepository implements ProgressRepository {
         .get();
 
     final result = <String, WordProgress>{};
-    for (final doc in snapshot.docs) {
-      try {
-        final raw = doc.data();
-        final state = raw['state'];
-        if (state is! String || !_knownStates.contains(state)) {
-          if (kDebugMode) {
-            debugPrint('Bỏ qua word_progress state lạ: ${doc.id} (state=$state)');
-          }
-          continue;
-        }
-        final map = Map<String, dynamic>.from(raw)
-          ..['wordId'] = doc.id
-          ..['nextReviewDate'] = timestampToDateTimeUtc(raw['nextReviewDate'])
-          ..['lastReviewDate'] = timestampToDateTimeUtc(raw['lastReviewDate']);
-        final progress = WordProgress.fromMap(map);
-        result[progress.wordId] = progress;
-      } on FormatException catch (e) {
-        if (kDebugMode) {
-          debugPrint('Bỏ qua word_progress không phân tích được: ${doc.id} ($e)');
-        }
-      }
+    for (final p in _parseDocs(snapshot.docs)) {
+      result[p.wordId] = p;
     }
     return result;
+  }
+
+  @override
+  Future<List<WordProgress>> fetchDue({
+    required String uid,
+    required DateTime now,
+  }) async {
+    final snapshot = await firestore
+        .collection('users')
+        .doc(uid)
+        .collection('word_progress')
+        .where(
+          'nextReviewDate',
+          isLessThanOrEqualTo: Timestamp.fromDate(now.toUtc()),
+        )
+        .orderBy('nextReviewDate')
+        .get();
+    return _parseDocs(snapshot.docs);
   }
 
   @override
@@ -66,5 +65,34 @@ class FirestoreProgressRepository implements ProgressRepository {
         .collection('word_progress')
         .doc(progress.wordId)
         .set(data);
+  }
+
+  /// Parse chung: bỏ qua state lạ / doc sai định dạng (không crash).
+  List<WordProgress> _parseDocs(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+  ) {
+    final result = <WordProgress>[];
+    for (final doc in docs) {
+      try {
+        final raw = doc.data();
+        final state = raw['state'];
+        if (state is! String || !_knownStates.contains(state)) {
+          if (kDebugMode) {
+            debugPrint('Bỏ qua word_progress state lạ: ${doc.id} (state=$state)');
+          }
+          continue;
+        }
+        final map = Map<String, dynamic>.from(raw)
+          ..['wordId'] = doc.id
+          ..['nextReviewDate'] = timestampToDateTimeUtc(raw['nextReviewDate'])
+          ..['lastReviewDate'] = timestampToDateTimeUtc(raw['lastReviewDate']);
+        result.add(WordProgress.fromMap(map));
+      } on FormatException catch (e) {
+        if (kDebugMode) {
+          debugPrint('Bỏ qua word_progress không phân tích được: ${doc.id} ($e)');
+        }
+      }
+    }
+    return result;
   }
 }
