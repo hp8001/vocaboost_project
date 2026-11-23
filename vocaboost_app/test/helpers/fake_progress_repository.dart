@@ -19,6 +19,7 @@ class FakeProgressRepository implements ProgressRepository {
   final List<WordProgress> saved = [];
   int fetchByTopicCalls = 0;
   int fetchDueCalls = 0;
+  int fetchAllCalls = 0;
 
   @override
   Future<Map<String, WordProgress>> fetchByTopic({
@@ -44,6 +45,14 @@ class FakeProgressRepository implements ProgressRepository {
         .toList()
       ..sort((a, b) => a.nextReviewDate.compareTo(b.nextReviewDate));
     return due;
+  }
+
+  @override
+  Future<List<WordProgress>> fetchAll({required String uid}) async {
+    fetchAllCalls++;
+    final e = errorToThrow;
+    if (e != null) throw e;
+    return progressByWord.values.toList();
   }
 
   @override

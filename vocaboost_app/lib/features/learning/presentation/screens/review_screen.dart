@@ -14,6 +14,7 @@ import '../../../vocabulary/domain/offline_data_policy.dart';
 import '../../../vocabulary/presentation/providers/vocabulary_providers.dart';
 import '../../domain/session_summary.dart';
 import '../providers/review_providers.dart';
+import '../providers/learning_providers.dart';
 import '../widgets/vocab_cards.dart';
 
 /// L05 — Ôn tập từ đến hạn theo FSRS (route /review).
@@ -62,11 +63,13 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
   void _handleBack() {
     _controller.exitEarly();
+    ref.invalidate(topicMasteryProvider);
     if (!mounted) return;
     popOrGo(context, '/home');
   }
 
   void _leaveHome() {
+    ref.invalidate(topicMasteryProvider);
     if (!mounted) return;
     popOrGo(context, '/home');
   }

@@ -65,6 +65,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
   /// rồi pop (nếu có trang dưới) hoặc fallback go về [fallbackPath].
   void _leave({required String fallbackPath}) {
     ref.invalidate(progressByTopicProvider(widget.topicId));
+    ref.invalidate(topicMasteryProvider);
     if (!mounted) return;
     popOrGo(context, fallbackPath);
   }

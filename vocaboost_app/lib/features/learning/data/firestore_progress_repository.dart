@@ -52,6 +52,16 @@ class FirestoreProgressRepository implements ProgressRepository {
   }
 
   @override
+  Future<List<WordProgress>> fetchAll({required String uid}) async {
+    final snapshot = await firestore
+        .collection('users')
+        .doc(uid)
+        .collection('word_progress')
+        .get();
+    return _parseDocs(snapshot.docs);
+  }
+
+  @override
   Future<void> save({required String uid, required WordProgress progress}) async {
     final data = progress.toMap()
       ..['wordId'] = progress.wordId

@@ -14,6 +14,7 @@ import '../../data/firestore_progress_repository.dart';
 import '../../domain/progress_repository.dart';
 import '../../domain/session_summary.dart';
 import '../../domain/study_session_sink.dart';
+import '../../domain/topic_mastery.dart';
 import '../../domain/word_progress.dart';
 import '../../domain/word_progress_mapper.dart';
 
@@ -67,6 +68,33 @@ Future<String?> _awaitFirstAuthValue(Ref ref) async {
     subscription.close();
   }
 }
+
+/// Mức độ hoàn thành (%) theo chủ đề cho lưới L03 (/topics): map topicId →
+/// số từ Thuần thục. Đọc toàn bộ word_progress + toàn bộ từ active.
+///
+/// - Auth qua `select` như [progressByTopicProvider]; auth loading → giữ
+///   loading; uid null → map rỗng.
+/// - Chốt repository TRƯỚC mọi await (kể cả `_awaitFirstAuthValue`) để tránh
+///   rebuild/đọc lại khi dependency đổi.
+final topicMasteryProvider = FutureProvider.autoDispose<Map<String, int>>(
+  (ref) async {
+    final progressRepo = ref.watch(progressRepositoryProvider);
+    final vocabRepo = ref.watch(vocabularyRepositoryProvider);
+
+    final uid = ref.watch(authStateProvider.select((a) => a.value));
+    final resolvedUid = uid ?? await _awaitFirstAuthValue(ref);
+    if (resolvedUid == null) return const <String, int>{};
+
+    final results = await Future.wait<Object>([
+      progressRepo.fetchAll(uid: resolvedUid),
+      vocabRepo.fetchAllActive(),
+    ]);
+    return TopicMastery.countMasteredByTopic(
+      progress: results[0] as List<WordProgress>,
+      activeVocabularies: results[1] as List<Vocabulary>,
+    );
+  },
+);
 
 /// Controller phiên học L04 theo chủ đề.
 final learningControllerProvider =

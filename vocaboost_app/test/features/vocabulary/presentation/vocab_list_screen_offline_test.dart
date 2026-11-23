@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:vocaboost_app/features/vocabulary/domain/offline_data_policy.dart';
 import 'package:vocaboost_app/features/vocabulary/presentation/providers/vocabulary_providers.dart';
+import 'package:vocaboost_app/features/learning/presentation/providers/learning_providers.dart';
 import 'package:vocaboost_app/features/vocabulary/presentation/screens/topic_list_screen.dart';
 import 'package:vocaboost_app/features/vocabulary/presentation/screens/vocab_list_screen.dart';
 
+import '../../../helpers/fake_progress_repository.dart';
 import '../../../helpers/fake_vocabulary_repositories.dart';
 
 const _offlineMessage = 'Chưa có dữ liệu offline. Hãy kết nối mạng để tải.';
@@ -59,6 +61,8 @@ void main() {
         ProviderScope(
           overrides: [
             topicRepositoryProvider.overrideWithValue(fakeTopics),
+            vocabularyRepositoryProvider.overrideWithValue(FakeVocabularyRepository()),
+            progressRepositoryProvider.overrideWithValue(FakeProgressRepository()),
           ],
           child: const MaterialApp(home: TopicListScreen()),
         ),

@@ -22,6 +22,11 @@ abstract interface class ProgressRepository {
     required DateTime now,
   });
 
+  /// Lấy TOÀN BỘ tiến độ của [uid] (không lọc theo topicId) — dùng cho lưới
+  /// chủ đề L03. State lạ / malformed bị bỏ qua (không crash).
+  /// Tiến độ rỗng là hợp lệ — KHÔNG dùng ensureAvailable.
+  Future<List<WordProgress>> fetchAll({required String uid});
+
   /// Lưu (upsert) một [WordProgress] của [uid] tại users/{uid}/word_progress/{wordId}.
   Future<void> save({required String uid, required WordProgress progress});
 }

@@ -397,6 +397,10 @@ void main() {
             topicRepositoryProvider.overrideWithValue(
               FakeTopicRepository(topics: [makeTopic()]),
             ),
+            vocabularyRepositoryProvider.overrideWithValue(
+              FakeVocabularyRepository(vocabularies: [makeVocabulary()]),
+            ),
+            progressRepositoryProvider.overrideWithValue(FakeProgressRepository()),
             authStateProvider.overrideWith((ref) => Stream.value('u1')),
           ],
           child: MaterialApp.router(routerConfig: router),

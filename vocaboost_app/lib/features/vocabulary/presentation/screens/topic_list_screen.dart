@@ -7,24 +7,37 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_progress_bar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
+import '../../../learning/domain/topic_mastery.dart';
+import '../../../learning/presentation/providers/learning_providers.dart';
 import '../../domain/offline_data_policy.dart';
 import '../../domain/topic.dart';
 import '../providers/vocabulary_providers.dart';
 
 /// L03 — Danh sách chủ đề (grid 2 cột + bottom nav "Chủ đề" active).
-/// P5 chưa có dữ liệu tiến độ → % hoàn thành luôn 0%.
+/// % hoàn thành = số từ Thuần thục / topic.totalWords (xem TopicMastery).
 class TopicListScreen extends ConsumerWidget {
   const TopicListScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final topicsAsync = ref.watch(topicListProvider);
+    final masteryAsync = ref.watch(topicMasteryProvider);
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             const AppTopBar(title: 'Chủ đề'),
+            if (masteryAsync.hasError)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Text(
+                  'Chưa thể tải tiến độ học.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+              ),
             Expanded(
               child: topicsAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -50,8 +63,14 @@ class TopicListScreen extends ConsumerWidget {
                         itemCount: topics.length,
                         itemBuilder: (context, index) {
                           final topic = topics[index];
+                          final mastered = masteryAsync.value?[topic.id] ?? 0;
                           return _TopicCard(
                             topic: topic,
+                            percent: TopicMastery.masteryPercent(
+                              mastered: mastered,
+                              total: topic.totalWords,
+                            ),
+                            showPercent: !masteryAsync.hasError,
                             onTap: () => context.push(
                               '/topics/${topic.id}',
                               extra: topic,
@@ -70,16 +89,22 @@ class TopicListScreen extends ConsumerWidget {
 }
 
 class _TopicCard extends StatelessWidget {
-  const _TopicCard({required this.topic, required this.onTap});
+  const _TopicCard({
+    required this.topic,
+    required this.percent,
+    required this.showPercent,
+    required this.onTap,
+  });
 
   final Topic topic;
+  final int percent;
+  final bool showPercent;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    const percent = 0;
 
     return AppCard(
       onTap: onTap,
@@ -108,12 +133,18 @@ class _TopicCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            '$percent% hoàn thành',
-            style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 8),
-          AppProgressBar(value: percent / 100),
+          if (showPercent) ...[
+            Text(
+              '$percent% hoàn thành',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            AppProgressBar(value: percent / 100),
+          ],
         ],
       ),
     );

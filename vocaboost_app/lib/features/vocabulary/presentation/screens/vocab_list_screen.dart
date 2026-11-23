@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_progress_bar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/status_chip.dart';
+import '../../../learning/domain/topic_mastery.dart';
 import '../../../learning/domain/word_progress.dart';
 import '../../../learning/domain/word_progress_status.dart';
 import '../../../learning/presentation/providers/learning_providers.dart';
@@ -268,7 +269,8 @@ class _ProgressSummaryCard extends StatelessWidget {
               WordProgressStatus.mastered,
         )
         .length;
-    final percent = total == 0 ? 0 : (mastered * 100 / total).round();
+    final percent =
+        TopicMastery.masteryPercent(mastered: mastered, total: total);
 
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

@@ -93,6 +93,8 @@ class _NavTab extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             item.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: textTheme.labelMedium?.copyWith(
               color: labelColor,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
