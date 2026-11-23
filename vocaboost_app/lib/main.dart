@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/dev/firebase_smoke_test.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/text_scale_clamp.dart';
 import 'features/auth/presentation/providers/auth_providers.dart';
 import 'features/profile/domain/user_profile.dart';
 import 'features/vocabulary/presentation/providers/vocabulary_providers.dart';
@@ -73,6 +74,8 @@ class VocaBoostApp extends ConsumerWidget {
       theme: AppTheme.light(),
       routerConfig: ref.watch(goRouterProvider),
       scaffoldMessengerKey: rootScaffoldMessengerKey,
+      builder: (context, child) =>
+          TextScaleClamp(child: child ?? const SizedBox.shrink()),
     );
   }
 }
