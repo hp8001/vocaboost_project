@@ -37,6 +37,13 @@ class HomeScreen extends StatelessWidget {
               variant: AppButtonVariant.outlined,
               onPressed: () => context.push('/review'),
             ),
+            const SizedBox(height: 12),
+            // Lối vào tạm P7b: sẽ được thay ở màn Home thật.
+            AppButton(
+              label: 'Trắc nghiệm',
+              variant: AppButtonVariant.outlined,
+              onPressed: () => context.push('/quiz/mc'),
+            ),
           ],
         ),
       ),

@@ -10,8 +10,10 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/onboarding_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
+import '../../features/learning/domain/quiz_engine.dart';
 import '../../features/learning/presentation/screens/flashcard_screen.dart';
 import '../../features/learning/presentation/screens/home_screen.dart';
+import '../../features/learning/presentation/screens/quiz_screen.dart';
 import '../../features/learning/presentation/screens/review_screen.dart';
 import '../../features/vocabulary/domain/vocabulary.dart';
 import '../../features/vocabulary/presentation/screens/topic_list_screen.dart';
@@ -105,6 +107,10 @@ abstract final class AppRouter {
           path: '/review',
           builder: (_, _) => const ReviewScreen(),
         ),
+        GoRoute(
+          path: '/quiz/mc',
+          builder: (_, _) => const QuizScreen(mode: QuizMode.multipleChoice),
+        ),
         // Màn hình dev-only: bị loại bỏ hoàn toàn ở bản release.
         if (kDebugMode)
           GoRoute(path: '/dev/gallery', builder: (_, _) => const WidgetGalleryScreen()),
@@ -121,7 +127,7 @@ abstract final class AppRouter {
       AuthDestination.splash => const ['/'],
       AuthDestination.onboarding => const ['/onboarding'],
       AuthDestination.login => const ['/login', '/register'],
-      AuthDestination.home => const ['/home', '/topics', '/learn', '/review'],
+      AuthDestination.home => const ['/home', '/topics', '/learn', '/review', '/quiz'],
       AuthDestination.admin => const ['/admin'],
     };
   }

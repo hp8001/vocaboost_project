@@ -38,5 +38,17 @@ void main() {
     test('toString có type', () {
       expect(makeSummary().toString(), contains('type'));
     });
+
+    test('gán quiz được giữ nguyên', () {
+      expect(makeSummary(sessionType: SessionType.quiz).sessionType,
+          SessionType.quiz);
+    });
+
+    test('equality/hashCode bao gồm quiz', () {
+      final quiz = makeSummary(sessionType: SessionType.quiz);
+      expect(makeSummary() == quiz, isFalse);
+      expect(makeSummary().hashCode == quiz.hashCode, isFalse);
+      expect(quiz, makeSummary(sessionType: SessionType.quiz));
+    });
   });
 }

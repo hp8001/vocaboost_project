@@ -12,9 +12,9 @@ import '../../../../core/widgets/app_progress_bar.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../vocabulary/domain/offline_data_policy.dart';
 import '../../../vocabulary/presentation/providers/vocabulary_providers.dart';
-import '../../domain/session_summary.dart';
 import '../providers/review_providers.dart';
 import '../providers/learning_providers.dart';
+import '../widgets/session_completed_view.dart';
 import '../widgets/vocab_cards.dart';
 
 /// L05 — Ôn tập từ đến hạn theo FSRS (route /review).
@@ -129,7 +129,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       ReviewEmpty() => _EmptyView(
           onLearnNew: () => context.go('/topics'),
         ),
-      ReviewCompleted(:final summary) => _CompletedView(
+      ReviewCompleted(:final summary) => SessionCompletedView(
           summary: summary,
           onDone: _leaveHome,
         ),
@@ -307,65 +307,4 @@ class _EmptyView extends StatelessWidget {
   }
 }
 
-class _CompletedView extends StatelessWidget {
-  const _CompletedView({required this.summary, required this.onDone});
 
-  final SessionSummary summary;
-  final VoidCallback onDone;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Hoàn thành phiên học',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 24),
-            _SummaryRow(label: 'Từ đã ôn', value: '${summary.wordsStudied}'),
-            _SummaryRow(label: 'Đúng', value: '${summary.correctCount}'),
-            _SummaryRow(label: 'Sai', value: '${summary.incorrectCount}'),
-            const SizedBox(height: 24),
-            AppButton(
-              label: 'Xong',
-              onPressed: onDone,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: theme.textTheme.bodyMedium),
-          Text(
-            value,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

@@ -1,7 +1,9 @@
 import '../../../core/constants/fsrs_constants.dart';
 
-/// Loại phiên học (P7a-2): learn (học từ mới) và review (ôn tập).
-enum SessionType { learn, review }
+/// Loại phiên học: learn (học từ mới), review (ôn tập) và
+/// quiz (các chế độ kiểm tra P7b). Khi P8 ghi lên Firestore, `quiz` sẽ được
+/// ánh xạ sang chuỗi 'review' (chỉ ghi chú — chưa làm ở P7b-1).
+enum SessionType { learn, review, quiz }
 
 /// Tổng kết một phiên học (loại learn/review) — thuần Dart.
 ///
