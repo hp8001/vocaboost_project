@@ -161,4 +161,25 @@ void main() {
       expect(find.byIcon(Icons.check_circle), findsNothing);
     });
   });
+
+  group('AppTextField readOnly (P7b-2b)', () {
+    testWidgets('readOnly=true: truyền xuống TextField và giữ màu trạng thái', (tester) async {
+      final controller = TextEditingController(text: 'mother');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        wrap(AppTextField(
+          label: 'Từ tiếng Anh',
+          controller: controller,
+          readOnly: true,
+          showSuccess: true,
+        )),
+      );
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.readOnly, isTrue);
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      final labelStyle = tester.widget<Text>(find.text('Từ tiếng Anh')).style;
+      expect(labelStyle?.color, AppColors.success);
+    });
+  });
 }

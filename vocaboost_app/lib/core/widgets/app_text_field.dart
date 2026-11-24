@@ -26,6 +26,7 @@ class AppTextField extends StatefulWidget {
     this.obscureText = false,
     this.obscureToggleEnabled = false,
     this.enabled = true,
+    this.readOnly = false,
     this.keyboardType,
     this.textInputAction,
     this.onChanged,
@@ -48,6 +49,7 @@ class AppTextField extends StatefulWidget {
   final bool obscureText;
   final bool obscureToggleEnabled;
   final bool enabled;
+  final bool readOnly;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onChanged;
@@ -162,6 +164,7 @@ class _AppTextFieldState extends State<AppTextField> {
                     controller: _controller,
                     focusNode: _focusNode,
                     enabled: widget.enabled,
+                    readOnly: widget.readOnly,
                     obscureText: widget.obscureToggleEnabled
                         ? _obscureText
                         : widget.obscureText,

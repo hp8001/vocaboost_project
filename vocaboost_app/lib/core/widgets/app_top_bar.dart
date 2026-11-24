@@ -33,39 +33,46 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     return Container(
       height: preferredHeight,
       color: backgroundColor ?? scheme.surface,
-      child: Stack(
-        alignment: Alignment.center,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 60),
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(color: fg),
+          // Leading giữ vị trí cũ: ô 48×48 tại x=4, canh giữa dọc (top=8).
+          if (leading != null)
+            SizedBox(width: 56, child: Center(child: leading))
+          else
+            const SizedBox(width: 16),
+          // Tiêu đề nằm trong vùng giữa leading và trailing → không bao giờ đè
+          // lên trailing dù chữ to (cắt bằng ellipsis, một dòng).
+          Expanded(
+            child: Center(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(color: fg),
+              ),
             ),
           ),
-          if (leading != null)
-            Positioned(
-              left: 4,
-              top: 8,
-              child: SizedBox(
-                width: 48,
-                height: 48,
-                child: Center(child: leading),
-              ),
-            ),
           if (trailing != null)
-            Positioned(
-              right: 12,
-              top: 8,
-              child: SizedBox(
-                width: 48,
-                height: 48,
-                child: Center(child: trailing),
-              ),
-            ),
+            Padding(
+              // Chữ trailing căn phải lề 16 (theo HTML L14/L15 'n/N' và L05
+              // 'Còn N từ', class 'bm onv'); nút/biểu tượng vẫn cách phải 12
+              // như cũ. Với chữ: kích thước tự nhiên (một dòng, rộng theo nội
+              // dung); với nút/biểu tượng: giữ hộp tối thiểu 48×48 để chạm.
+              padding: EdgeInsets.only(right: trailing is Text ? 16 : 12),
+              child: trailing is Text
+                  ? trailing
+                  : Center(
+                      child: ConstrainedBox(
+                        constraints:
+                            const BoxConstraints(minWidth: 48, minHeight: 48),
+                        child: trailing,
+                      ),
+                    ),
+            )
+          else
+            const SizedBox(width: 16),
         ],
       ),
     );

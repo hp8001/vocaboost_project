@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -138,6 +139,13 @@ void main() {
       expect(find.text('w1'), findsOneWidget);
       expect(find.text('/ipa/'), findsOneWidget);
       expect(find.text('1/4'), findsOneWidget);
+      // P-FIX P7b-2b: trailing '1/4' phải một dòng.
+      final renderN = tester.renderObject<RenderParagraph>(find.text('1/4'));
+      final painterN = TextPainter(
+        text: TextSpan(text: 'Ag', style: renderN.text.style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      expect(renderN.size.height, closeTo(painterN.height, 0.5));
       expect(find.byType(AppProgressBar), findsOneWidget);
       for (final letter in ['A', 'B', 'C', 'D']) {
         expect(find.text(letter), findsOneWidget);

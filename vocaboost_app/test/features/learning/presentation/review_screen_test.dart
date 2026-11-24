@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -111,6 +112,13 @@ void main() {
       expect(find.text('mother'), findsOneWidget);
       expect(find.text('Chạm để lật thẻ'), findsOneWidget);
       expect(find.text('Còn 2 từ'), findsOneWidget);
+      // P-FIX P7b-2b: trailing 'Còn 2 từ' phải một dòng.
+      final render2 = tester.renderObject<RenderParagraph>(find.text('Còn 2 từ'));
+      final painter2 = TextPainter(
+        text: TextSpan(text: 'Ag', style: render2.text.style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      expect(render2.size.height, closeTo(painter2.height, 0.5));
       expect(find.text('Tốt'), findsNothing);
     });
 

@@ -44,6 +44,13 @@ class HomeScreen extends StatelessWidget {
               variant: AppButtonVariant.outlined,
               onPressed: () => context.push('/quiz/mc'),
             ),
+            const SizedBox(height: 12),
+            // Lối vào tạm P7b-2b: Điền từ.
+            AppButton(
+              label: 'Điền từ',
+              variant: AppButtonVariant.outlined,
+              onPressed: () => context.push('/quiz/fill'),
+            ),
           ],
         ),
       ),

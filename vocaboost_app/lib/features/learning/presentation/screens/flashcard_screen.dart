@@ -84,7 +84,15 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
     final title = topicAsync.value?.nameVi ?? 'Từ vựng';
     final active = learningAsync.value;
     final counter = active is LearningActive
-        ? Text('${active.index + 1}/${active.total}')
+        ? Text(
+            '${active.index + 1}/${active.total}',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          )
         : null;
 
     return PopScope(

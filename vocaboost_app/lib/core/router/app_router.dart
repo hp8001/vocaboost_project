@@ -13,6 +13,7 @@ import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/learning/domain/quiz_engine.dart';
 import '../../features/learning/presentation/screens/flashcard_screen.dart';
 import '../../features/learning/presentation/screens/home_screen.dart';
+import '../../features/learning/presentation/screens/quiz_fill_screen.dart';
 import '../../features/learning/presentation/screens/quiz_screen.dart';
 import '../../features/learning/presentation/screens/review_screen.dart';
 import '../../features/vocabulary/domain/vocabulary.dart';
@@ -110,6 +111,10 @@ abstract final class AppRouter {
         GoRoute(
           path: '/quiz/mc',
           builder: (_, _) => const QuizScreen(mode: QuizMode.multipleChoice),
+        ),
+        GoRoute(
+          path: '/quiz/fill',
+          builder: (_, _) => const QuizFillScreen(),
         ),
         // Màn hình dev-only: bị loại bỏ hoàn toàn ở bản release.
         if (kDebugMode)

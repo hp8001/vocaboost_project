@@ -80,7 +80,17 @@ class _VocabListScreenState extends ConsumerState<VocabListScreen> {
 
     final title = topicAsync.value?.nameVi ?? 'Từ vựng';
     final total = topicAsync.value?.totalWords ?? vocabAsync.value?.length ?? 0;
-    final trailing = total > 0 ? Text('$total từ') : const SizedBox.shrink();
+    final trailing = total > 0
+        ? Text(
+            '$total từ',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          )
+        : const SizedBox.shrink();
 
     return Scaffold(
       body: SafeArea(

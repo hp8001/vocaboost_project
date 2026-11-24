@@ -81,7 +81,15 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
     Widget? trailing;
     if (state is ReviewActive) {
-      trailing = Text('Còn ${state.total - state.index} từ');
+      trailing = Text(
+        'Còn ${state.total - state.index} từ',
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
+      );
     }
 
     return PopScope(

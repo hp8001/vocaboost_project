@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/quiz_constants.dart';
+import '../../../../core/services/language_detection_service.dart';
 import '../../../../core/utils/clock.dart';
+import '../../../../core/utils/normalize_text.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../vocabulary/domain/vocabulary.dart';
 import '../../../vocabulary/domain/vocabulary_repository.dart';
@@ -21,6 +23,21 @@ import 'learning_providers.dart';
 /// Random inject được cho việc chọn nhiễu/xáo trộn đáp án — override trong test
 /// để kết quả xác định.
 final quizRandomProvider = Provider<math.Random>((_) => math.Random());
+
+/// Kết quả gửi chuỗi [QuizController.submitText] (Điền từ L15).
+enum SubmitTextResult {
+  /// Chuỗi rỗng sau trim — bỏ qua, không làm gì.
+  empty,
+  /// Đang chờ nhận diện ngôn ngữ — chống gửi đúp.
+  busy,
+  /// Phiên không còn hợp lệ (đã kết thúc/hủy, câu đã có kết quả, hoặc sai
+  /// chế độ) — không lưu, không gán state.
+  ignored,
+  /// Ngôn ngữ khác 'en' — không tính lượt, không đổi state phiên, cho nhập lại.
+  notEnglish,
+  /// Đã chấm xong (đúng/sai).
+  accepted,
+}
 
 final quizControllerProvider =
     AsyncNotifierProvider.autoDispose.family<QuizController, QuizState, QuizMode>(
@@ -46,11 +63,19 @@ class QuizEmpty extends QuizState {
   const QuizEmpty();
 }
 
-/// Kết quả trả lời câu hiện tại (null khi chưa trả lời).
+/// Kết quả trả lời câu Trắc nghiệm hiện tại (null khi chưa trả lời).
 class AnswerFeedback {
   const AnswerFeedback({required this.selectedOptionIndex, required this.isCorrect});
 
   final int selectedOptionIndex;
+  final bool isCorrect;
+}
+
+/// Kết quả trả lời câu Điền từ hiện tại (null khi chưa trả lời).
+class FillFeedback {
+  const FillFeedback({required this.typedText, required this.isCorrect});
+
+  final String typedText;
   final bool isCorrect;
 }
 
@@ -62,6 +87,7 @@ class QuizActive extends QuizState {
     required this.startedAt,
     required this.rated,
     this.result,
+    this.fillResult,
   });
 
   final QuizMode mode;
@@ -72,8 +98,11 @@ class QuizActive extends QuizState {
   /// Các wordId đã được trả lời (mỗi từ chỉ trả lời một lần/phiên).
   final Set<String> rated;
 
-  /// Kết quả câu hiện tại (null = chưa trả lời).
+  /// Kết quả câu Trắc nghiệm hiện tại (null = chưa trả lời).
   final AnswerFeedback? result;
+
+  /// Kết quả câu Điền từ hiện tại (null = chưa trả lời).
+  final FillFeedback? fillResult;
 
   int get total => questions.length;
   QuizQuestion get current => questions[index];
@@ -94,6 +123,7 @@ class QuizController extends AsyncNotifier<QuizState> {
   ProgressRepository? _progressRepository;
   VocabularyRepository? _vocabularyRepository;
   StudySessionSink? _sink;
+  LanguageDetectionService? _languageDetection;
   DateTime Function() _now = DateTime.now;
   math.Random _random = math.Random();
 
@@ -104,6 +134,13 @@ class QuizController extends AsyncNotifier<QuizState> {
   final Map<int, int> _ratingCounts = {};
   bool _finished = false;
   bool _anyProgressSaved = false;
+
+  /// Có một yêu cầu [submitText] đang chờ nhận diện ngôn ngữ không.
+  bool _textSubmitting = false;
+
+  /// True khi controller đã bị hủy (provider disposed) — để [submitText] không
+  /// truy cập ref/state sau await.
+  bool _disposed = false;
 
   /// Có ít nhất một tiến độ được lưu trong phiên này không (để màn hình quyết
   /// định có invalidate topicMasteryProvider hay không).
@@ -125,6 +162,12 @@ class QuizController extends AsyncNotifier<QuizState> {
     _sink = ref.watch(studySessionSinkProvider);
     _now = ref.read(nowProvider);
     _random = ref.read(quizRandomProvider);
+    _languageDetection = ref.watch(languageDetectionServiceProvider);
+
+    // Đánh dấu hủy khi provider bị dispose (autoDispose) — để submitText
+    // không truy cập ref/state sau await.
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
 
     _correctCount = 0;
     _incorrectCount = 0;
@@ -156,7 +199,11 @@ class QuizController extends AsyncNotifier<QuizState> {
             allActive: active,
             random: _random,
           ),
-        QuizMode.fillBlank || QuizMode.listening =>
+        // Fill không cần đáp án nhiễu — options rỗng (P7b-2b).
+        QuizMode.fillBlank => [
+            for (final v in pool) QuizQuestion(vocab: v, options: const []),
+          ],
+        QuizMode.listening =>
           throw StateError('Chế độ ${mode.name} chưa được hỗ trợ.'),
       };
       // Sau khi loại từ thiếu nhiễu, nếu còn dưới ngưỡng tối thiểu → Empty.
@@ -244,12 +291,121 @@ class QuizController extends AsyncNotifier<QuizState> {
     ));
   }
 
+  /// Gửi chuỗi người dùng nhập cho câu Điền từ hiện tại (L15).
+  ///
+  /// Thứ tự: trim → nhận diện ngôn ngữ trên chuỗi GỐC (đã trim) → nếu khác
+  /// 'en' trả [SubmitTextResult.notEnglish] (không tính lượt, không đổi state,
+  /// không lưu FSRS, cho nhập lại) → ngược lại chuẩn hóa cả hai phía bằng
+  /// normalizeForScoring rồi so sánh bằng nhau (đúng/sai), áp dụng logic như
+  /// [answer]. Chống gửi đúp kể cả khi đang chờ nhận diện.
+  ///
+  /// Sau `await detectLanguageCode` luôn kiểm tra lại rằng controller còn sống
+  /// (chưa bị hủy), phiên chưa kết thúc, vẫn ở đúng câu và chưa có kết quả —
+  /// nếu không còn hợp lệ thì trả [SubmitTextResult.ignored] mà không lưu,
+  /// không gán state.
+  Future<SubmitTextResult> submitText(String raw) async {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return SubmitTextResult.empty;
+
+    if (_finished) return SubmitTextResult.ignored;
+    final s = state.value;
+    if (s is! QuizActive) return SubmitTextResult.ignored;
+    if (s.result != null || s.fillResult != null) return SubmitTextResult.ignored;
+    if (mode != QuizMode.fillBlank) return SubmitTextResult.ignored;
+    if (_textSubmitting) return SubmitTextResult.busy;
+
+    _textSubmitting = true;
+    final detection = _languageDetection;
+    final question = s.current;
+    final answerIndex = s.index;
+    try {
+      if (detection == null) return SubmitTextResult.ignored;
+      final lang = await detection.detectLanguageCode(trimmed);
+
+      // Kiểm tra lại sau await: controller còn sống, phiên chưa kết thúc,
+      // vẫn ở đúng câu và chưa có kết quả.
+      if (_disposed || _finished) return SubmitTextResult.ignored;
+      final current = state.value;
+      if (current is! QuizActive) return SubmitTextResult.ignored;
+      if (current.index != answerIndex) return SubmitTextResult.ignored;
+      if (current.result != null || current.fillResult != null) {
+        return SubmitTextResult.ignored;
+      }
+
+      if (lang != 'en') return SubmitTextResult.notEnglish;
+
+      final normalizedInput = normalizeForScoring(trimmed);
+      final normalizedTarget = normalizeForScoring(question.vocab.word);
+      final isCorrect = normalizedInput == normalizedTarget;
+
+      final now = _now().toUtc();
+      final progress = _progressByWord[question.vocab.id];
+      final isDue = progress != null && !progress.nextReviewDate.isAfter(now);
+
+      final decision = QuizEngine.decideReview(
+        isCorrect: isCorrect,
+        isDue: isDue,
+        mode: mode,
+      );
+
+      // Cập nhật FSRS chỉ khi đến hạn hoặc trả lời sai (quy tắc P7b-1).
+      if (decision.applyFsrs && progress != null) {
+        final updated = WordProgressMapper.applyReview(
+          progress,
+          wordId: question.vocab.id,
+          topicId: question.vocab.topicId,
+          rating: decision.rating,
+          now: now,
+        );
+        final repo = _progressRepository;
+        final uid = _uid;
+        if (repo != null && uid != null) {
+          _anyProgressSaved = true;
+          unawaited(
+            repo.save(uid: uid, progress: updated).catchError(
+              (Object e, StackTrace st) {
+                if (kDebugMode) {
+                  debugPrint(
+                    'Lưu tiến độ kiểm tra thất bại (word=${question.vocab.id}): $e',
+                  );
+                }
+              },
+            ),
+          );
+        }
+      }
+
+      if (isCorrect) {
+        _correctCount++;
+      } else {
+        _incorrectCount++;
+      }
+      _ratingCounts[decision.rating] =
+          (_ratingCounts[decision.rating] ?? 0) + 1;
+
+      state = AsyncData(QuizActive(
+        mode: s.mode,
+        questions: s.questions,
+        index: s.index,
+        startedAt: s.startedAt,
+        rated: {...s.rated, question.vocab.id},
+        fillResult: FillFeedback(
+          typedText: trimmed,
+          isCorrect: isCorrect,
+        ),
+      ));
+      return SubmitTextResult.accepted;
+    } finally {
+      _textSubmitting = false;
+    }
+  }
+
   /// Chuyển sang câu kế tiếp (chỉ khi câu hiện tại đã trả lời).
   void continueNext() {
     if (_finished) return;
     final s = state.value;
     if (s is! QuizActive) return;
-    if (s.result == null) return;
+    if (s.result == null && s.fillResult == null) return;
 
     if (s.index + 1 >= s.total) {
       _finish(s.rated.length, s.startedAt);
