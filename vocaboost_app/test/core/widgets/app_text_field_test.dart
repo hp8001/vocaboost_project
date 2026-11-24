@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vocaboost_app/core/theme/app_colors.dart';
 import 'package:vocaboost_app/core/theme/app_theme.dart';
 import 'package:vocaboost_app/core/widgets/app_text_field.dart';
 
@@ -78,6 +79,86 @@ void main() {
       // Sau khi bấm → hiện → icon "mắt gạch chéo" (visibility_off).
       expect(editable().obscureText, isFalse);
       expect(find.byIcon(Icons.visibility_off), findsOneWidget);
+    });
+  });
+
+  group('AppTextField mở rộng (P7b-2a)', () {
+    testWidgets('mặc định: autocorrect/enableSuggestions bật, textCapitalization none',
+        (tester) async {
+      await tester.pumpWidget(wrap(const AppTextField(label: 'Email')));
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.autocorrect, isTrue);
+      expect(field.enableSuggestions, isTrue);
+      expect(field.textCapitalization, TextCapitalization.none);
+    });
+
+    testWidgets('truyền giá trị tùy chỉnh xuống TextField', (tester) async {
+      await tester.pumpWidget(
+        wrap(const AppTextField(
+          label: 'Email',
+          autocorrect: false,
+          enableSuggestions: false,
+          textCapitalization: TextCapitalization.sentences,
+        )),
+      );
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.autocorrect, isFalse);
+      expect(field.enableSuggestions, isFalse);
+      expect(field.textCapitalization, TextCapitalization.sentences);
+    });
+
+    testWidgets('showSuccess: vẽ icon check_circle xanh + nhãn xanh', (tester) async {
+      await tester.pumpWidget(
+        wrap(const AppTextField(label: 'Email', showSuccess: true)),
+      );
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      expect(find.byIcon(Icons.error_outline), findsNothing);
+      final labelStyle = tester.widget<Text>(find.text('Email')).style;
+      expect(labelStyle?.color, AppColors.success);
+    });
+
+    testWidgets('showErrorState: vẽ icon lỗi + nhãn đỏ, không có chữ phụ',
+        (tester) async {
+      await tester.pumpWidget(
+        wrap(const AppTextField(label: 'Email', showErrorState: true)),
+      );
+      expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle), findsNothing);
+      final labelStyle = tester.widget<Text>(find.text('Email')).style;
+      expect(
+        labelStyle?.color,
+        Theme.of(tester.element(find.byType(AppTextField))).colorScheme.error,
+      );
+    });
+
+    testWidgets('ưu tiên: errorText > showSuccess (nhãn đỏ, không icon nào)',
+        (tester) async {
+      await tester.pumpWidget(
+        wrap(const AppTextField(
+          label: 'Email',
+          errorText: 'Sai rồi.',
+          showSuccess: true,
+        )),
+      );
+      expect(find.byIcon(Icons.check_circle), findsNothing);
+      expect(find.byIcon(Icons.error_outline), findsNothing);
+      final labelStyle = tester.widget<Text>(find.text('Email')).style;
+      expect(
+        labelStyle?.color,
+        Theme.of(tester.element(find.byType(AppTextField))).colorScheme.error,
+      );
+    });
+
+    testWidgets('ưu tiên: showErrorState > showSuccess', (tester) async {
+      await tester.pumpWidget(
+        wrap(const AppTextField(
+          label: 'Email',
+          showErrorState: true,
+          showSuccess: true,
+        )),
+      );
+      expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle), findsNothing);
     });
   });
 }

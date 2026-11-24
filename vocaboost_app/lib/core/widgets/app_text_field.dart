@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 /// Ô nhập VocaBoost theo CSS `.fld`:
 /// - Khối cao 56, viền 1px `--ol`, bo 4.
 /// - Focus → viền 2px `--pri`; error → viền 2px `--err`.
@@ -8,6 +10,9 @@ import 'package:flutter/material.dart';
 /// - Icon cuối 24×24 tại phải 12; helper line bên dưới (lỗi = màu error).
 /// - [obscureToggleEnabled] = true → tự render nút ẩn/hiện mật khẩu
 ///   (Icons.visibility / visibility_off) thay cho [trailingIcon].
+/// - [showErrorState]/[showSuccess]: trạng thái vẽ (viền/nhãn/icon) cho
+///   Điền từ L15 — chỉ vẽ, không thêm chữ phụ. Ưu tiên màu:
+///   lỗi (errorText hoặc showErrorState) > thành công > focus > mặc định.
 class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
@@ -26,6 +31,11 @@ class AppTextField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.trailingIcon,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.textCapitalization = TextCapitalization.none,
+    this.showSuccess = false,
+    this.showErrorState = false,
   });
 
   final String label;
@@ -43,6 +53,11 @@ class AppTextField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final Widget? trailingIcon;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final TextCapitalization textCapitalization;
+  final bool showSuccess;
+  final bool showErrorState;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -55,6 +70,13 @@ class _AppTextFieldState extends State<AppTextField> {
 
   bool get _hasError => widget.errorText != null && widget.errorText!.isNotEmpty;
   bool get _hasHelper => widget.helperText != null && widget.helperText!.isNotEmpty;
+
+  /// Trạng thái lỗi dùng để vẽ viền/nhãn/icon: errorText (hành vi cũ) HOẶC
+  /// cờ showErrorState (chỉ vẽ, không thêm chữ phụ).
+  bool get _isErrorVisual => _hasError || widget.showErrorState;
+
+  /// Trạng thái đúng (xanh): chỉ kích hoạt khi KHÔNG ở trạng thái lỗi.
+  bool get _isSuccessVisual => widget.showSuccess && !_isErrorVisual;
 
   @override
   void initState() {
@@ -87,9 +109,17 @@ class _AppTextFieldState extends State<AppTextField> {
     final textTheme = Theme.of(context).textTheme;
 
     final focused = _focusNode.hasFocus && widget.enabled;
-    final borderColor = _hasError ? scheme.error : (focused ? scheme.primary : scheme.outline);
-    final borderWidth = (_hasError || focused) ? 2.0 : 1.0;
-    final labelColor = _hasError ? scheme.error : (focused ? scheme.primary : scheme.onSurfaceVariant);
+    final borderColor = _isErrorVisual
+        ? scheme.error
+        : (_isSuccessVisual
+            ? scheme.success
+            : (focused ? scheme.primary : scheme.outline));
+    final borderWidth = _isErrorVisual || focused ? 2.0 : 1.0;
+    final labelColor = _isErrorVisual
+        ? scheme.error
+        : (_isSuccessVisual
+            ? scheme.success
+            : (focused ? scheme.primary : scheme.onSurfaceVariant));
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -137,6 +167,9 @@ class _AppTextFieldState extends State<AppTextField> {
                         : widget.obscureText,
                     keyboardType: widget.keyboardType,
                     textInputAction: widget.textInputAction,
+                    autocorrect: widget.autocorrect,
+                    enableSuggestions: widget.enableSuggestions,
+                    textCapitalization: widget.textCapitalization,
                     onChanged: widget.onChanged,
                     onSubmitted: widget.onSubmitted,
                     style: textTheme.bodyLarge?.copyWith(color: scheme.onSurface),
@@ -171,7 +204,27 @@ class _AppTextFieldState extends State<AppTextField> {
                   ),
                 )
               else if (widget.trailingIcon != null)
-                Positioned(right: 12, top: 15, child: widget.trailingIcon!),
+                Positioned(right: 12, top: 15, child: widget.trailingIcon!)
+              else if (widget.showErrorState)
+                Positioned(
+                  right: 12,
+                  top: 15,
+                  child: Icon(
+                    Icons.error_outline,
+                    size: 24,
+                    color: scheme.error,
+                  ),
+                )
+              else if (_isSuccessVisual)
+                Positioned(
+                  right: 12,
+                  top: 15,
+                  child: Icon(
+                    Icons.check_circle,
+                    size: 24,
+                    color: scheme.success,
+                  ),
+                ),
             ],
           ),
         ),
