@@ -258,6 +258,116 @@ void main() {
       );
       expect(a!.map((o) => o.id).toList(), b!.map((o) => o.id).toList());
     });
+
+    test('cùng seed → cùng kết quả (kể cả chọn nhiễu sau khi xáo trộn)', () {
+      final correct = v(id: 'w0', meaning: 'mẹ', topicId: 't1');
+      final allActive = [
+        correct,
+        v(id: 'w1', meaning: 'bố', topicId: 't1'),
+        v(id: 'w2', meaning: 'chị gái', topicId: 't1'),
+        v(id: 'w3', meaning: 'bà', topicId: 't1'),
+        v(id: 'w4', meaning: 'ông', topicId: 't1'),
+        v(id: 'w5', meaning: 'em trai', topicId: 't1'),
+        v(id: 'w6', meaning: 'em gái', topicId: 't1'),
+        v(id: 'w7', meaning: 'cậu', topicId: 't1'),
+      ];
+      final a = QuizEngine.buildMultipleChoiceOptions(
+        correct: correct,
+        allActive: allActive,
+        random: math.Random(11),
+      );
+      final b = QuizEngine.buildMultipleChoiceOptions(
+        correct: correct,
+        allActive: allActive,
+        random: math.Random(11),
+      );
+      expect(a!.map((o) => o.id).toList(), b!.map((o) => o.id).toList());
+    });
+
+    test('hai seed khác nhau → ít nhất một tập nhiễu khác nhau', () {
+      final correct = v(id: 'w0', meaning: 'mẹ', topicId: 't1');
+      final allActive = [
+        correct,
+        v(id: 'w1', meaning: 'bố', topicId: 't1'),
+        v(id: 'w2', meaning: 'chị gái', topicId: 't1'),
+        v(id: 'w3', meaning: 'bà', topicId: 't1'),
+        v(id: 'w4', meaning: 'ông', topicId: 't1'),
+        v(id: 'w5', meaning: 'em trai', topicId: 't1'),
+        v(id: 'w6', meaning: 'em gái', topicId: 't1'),
+        v(id: 'w7', meaning: 'cậu', topicId: 't1'),
+      ];
+      // Thử nhiều seed; khẳng định tồn tại ≥ 2 tập nhiễu khác nhau
+      // (seed được chọn qua thử nghiệm — không phụ thuộc cặp cụ thể).
+      final distractorSets = <Set<String>>{};
+      for (final s in [1, 2, 3, 4, 5, 6, 7, 8]) {
+        final options = QuizEngine.buildMultipleChoiceOptions(
+          correct: correct,
+          allActive: allActive,
+          random: math.Random(s),
+        )!;
+        distractorSets.add(options
+            .where((o) => o.id != correct.id)
+            .map((o) => o.id)
+            .toSet());
+      }
+      expect(distractorSets.length, greaterThan(1));
+    });
+
+    test('vẫn ưu tiên cùng chủ đề khi đủ (dù xáo trộn)', () {
+      final correct = v(id: 'w0', meaning: 'mẹ', topicId: 't1');
+      final allActive = [
+        correct,
+        v(id: 'w1', meaning: 'bố', topicId: 't1'),
+        v(id: 'w2', meaning: 'chị gái', topicId: 't1'),
+        v(id: 'w3', meaning: 'bà', topicId: 't1'),
+        v(id: 'w4', meaning: 'ông', topicId: 't1'),
+        v(id: 'x1', meaning: 'công việc', topicId: 't2'),
+        v(id: 'x2', meaning: 'trường học', topicId: 't2'),
+        v(id: 'x3', meaning: 'sách', topicId: 't2'),
+      ];
+      final byId = {for (final w in allActive) w.id: w};
+      for (final s in [1, 2, 3, 4, 5]) {
+        final options = QuizEngine.buildMultipleChoiceOptions(
+          correct: correct,
+          allActive: allActive,
+          random: math.Random(s),
+        )!;
+        final distractors = options.where((o) => o.id != correct.id).toList();
+        expect(distractors.length, QuizConstants.distractorCount);
+        for (final d in distractors) {
+          expect(byId[d.id]!.topicId, 't1');
+        }
+      }
+    });
+
+    test('thiếu cùng chủ đề → vẫn fallback lấy từ chủ đề khác', () {
+      final correct = v(id: 'w0', meaning: 'mẹ', topicId: 't1');
+      final allActive = [
+        correct,
+        v(id: 'w1', meaning: 'bố', topicId: 't1'),
+        v(id: 'x1', meaning: 'công việc', topicId: 't2'),
+        v(id: 'x2', meaning: 'trường học', topicId: 't2'),
+        v(id: 'x3', meaning: 'sách', topicId: 't2'),
+        v(id: 'x4', meaning: 'bút', topicId: 't2'),
+        v(id: 'x5', meaning: 'ghế', topicId: 't2'),
+      ];
+      final byId = {for (final w in allActive) w.id: w};
+      for (final s in [1, 2, 3, 4, 5]) {
+        final options = QuizEngine.buildMultipleChoiceOptions(
+          correct: correct,
+          allActive: allActive,
+          random: math.Random(s),
+        )!;
+        final distractors = options.where((o) => o.id != correct.id).toList();
+        expect(distractors.length, QuizConstants.distractorCount);
+        // Cùng chủ đề được ưu tiên (w1) — vẫn có mặt.
+        expect(distractors.map((o) => o.id), contains('w1'));
+        // Fallback lấp đủ số thiếu từ chủ đề khác.
+        final otherCount =
+            distractors.where((o) => byId[o.id]!.topicId == 't2').length;
+        expect(otherCount, QuizConstants.distractorCount - 1);
+      }
+    });
   });
 
   group('QuizEngine.buildMultipleChoiceQuestions & isCorrectAnswer', () {

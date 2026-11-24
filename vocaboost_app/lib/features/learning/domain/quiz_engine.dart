@@ -81,7 +81,9 @@ abstract final class QuizEngine {
   /// - 3 nhiễu lấy từ từ active cùng chủ đề; chủ đề không đủ thì lấy thêm từ
   ///   chủ đề khác.
   /// - Loại từ có meaning trùng đáp án đúng (không phân biệt hoa thường).
-  /// - Xáo trộn đáp án bằng [random] (inject được để test xác định).
+  /// - Xáo trộn danh sách ứng viên (cùng chủ đề và khác chủ đề) trước khi
+  ///   chọn nhiễu, rồi xáo trộn đáp án bằng [random] (inject được để test
+  ///   xác định).
   /// - Trả về null nếu không đủ [distractorCount] nhiễu phân biệt (không tạo
   ///   được câu hỏi hợp lệ).
   static List<Vocabulary>? buildMultipleChoiceOptions({
@@ -96,10 +98,14 @@ abstract final class QuizEngine {
             v.id != correct.id && v.meaning.toLowerCase() != lowerCorrectMeaning)
         .toList();
 
-    final sameTopic =
-        candidates.where((v) => v.topicId == correct.topicId).toList();
-    final otherTopics =
-        candidates.where((v) => v.topicId != correct.topicId).toList();
+    final sameTopic = candidates
+        .where((v) => v.topicId == correct.topicId)
+        .toList()
+      ..shuffle(random);
+    final otherTopics = candidates
+        .where((v) => v.topicId != correct.topicId)
+        .toList()
+      ..shuffle(random);
 
     final distractors = <Vocabulary>[...sameTopic.take(distractorCount)];
     if (distractors.length < distractorCount) {
