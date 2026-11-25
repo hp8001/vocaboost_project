@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 import 'package:flutter_tts/flutter_tts.dart';
 
+import '../constants/tts_constants.dart';
 import 'tts_service.dart';
 
 /// Cài đặt [TtsService] dùng plugin `flutter_tts` (4.2.5).
@@ -12,6 +13,12 @@ class FlutterTtsService implements TtsService {
 
   final FlutterTts _tts;
   bool _initialized = false;
+
+  /// Ghi nhận đã từng phát chậm — để lần phát thường ĐẦU TIÊN sau một lần
+  /// phát chậm đặt lại tốc độ về normal. Các lần phát thường khác KHÔNG gọi
+  /// `setSpeechRate` (giữ hành vi cũ: tôn trọng tốc độ đọc người dùng đặt
+  /// trong hệ thống — nhất là Android Settings > Accessibility > Text-to-speech).
+  bool _hasPlayedSlow = false;
 
   void Function()? _onCompleted;
   void Function(String)? _onError;
@@ -45,10 +52,20 @@ class FlutterTtsService implements TtsService {
   void onError(void Function(String message) callback) => _onError = callback;
 
   @override
-  Future<void> speak(String text) async {
+  Future<void> speak(String text, {bool slow = false}) async {
     await initialize();
     if (!_initialized) return;
     try {
+      if (slow) {
+        // Mỗi lần phát chậm: luôn đặt lại tốc độ chậm.
+        await _tts.setSpeechRate(TtsConstants.slowSpeechRate);
+        _hasPlayedSlow = true;
+      } else if (_hasPlayedSlow) {
+        // Lần phát thường đầu tiên sau một lần phát chậm → đặt lại normal.
+        await _tts.setSpeechRate(TtsConstants.normalSpeechRate);
+        _hasPlayedSlow = false;
+      }
+      // slow=false & chưa từng phát chậm → không gọi setSpeechRate (hành vi cũ).
       await _tts.speak(text);
     } catch (e) {
       if (kDebugMode) debugPrint('FlutterTtsService.speak failed: $e');

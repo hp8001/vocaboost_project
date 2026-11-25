@@ -286,8 +286,14 @@ class _ProgressSummaryCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          // Dùng Wrap thay Row để không tràn phải ở cỡ chữ lớn: khi hết chỗ,
+          // chữ '% hoàn thành' xuống dòng (runSpacing 4) thay vì overflow; khi
+          // cùng hàng, spacing 12 đảm bảo hai chữ không bao giờ dính nhau.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 4,
             children: [
               Text(
                 'Đã thuần thục $mastered/$total từ',

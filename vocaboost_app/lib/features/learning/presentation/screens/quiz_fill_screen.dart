@@ -3,19 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/navigation_utils.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_progress_bar.dart';
-import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../vocabulary/domain/offline_data_policy.dart';
 import '../../domain/fill_blank_helpers.dart';
 import '../../domain/quiz_engine.dart';
 import '../providers/learning_providers.dart';
 import '../providers/quiz_providers.dart';
-import '../widgets/feedback_bar.dart';
 import '../widgets/quiz_pop_scope.dart';
 import '../widgets/quiz_state_views.dart';
+import '../widgets/quiz_text_answer_panel.dart';
 import '../widgets/session_completed_view.dart';
 
 /// L15 — Màn Điền từ (route /quiz/fill). Người dùng nhập từ tiếng Anh, ngôn
@@ -29,19 +27,6 @@ class QuizFillScreen extends ConsumerStatefulWidget {
 }
 
 class _QuizFillScreenState extends ConsumerState<QuizFillScreen> {
-  final FocusNode _focusNode = FocusNode();
-
-  /// Chữ hiện tại trong ô nhập (track qua onChanged vì AppTextField tự quản lý
-  /// controller; reset khi chuyển câu qua key).
-  String _text = '';
-  int? _lastFilledIndex;
-
-  /// Đang chờ [QuizController.submitText] trả về — vô hiệu nút Kiểm tra.
-  bool _submitting = false;
-
-  /// Lần gửi gần nhất trả về notEnglish — hiện lỗi ngôn ngữ.
-  bool _wrongLanguage = false;
-
   QuizController get _controller =>
       ref.read(quizControllerProvider(QuizMode.fillBlank).notifier);
 
@@ -63,34 +48,6 @@ class _QuizFillScreenState extends ConsumerState<QuizFillScreen> {
     _invalidateMasteryIfSaved();
     if (!mounted) return;
     popOrGo(context, '/home');
-  }
-
-  Future<void> _submit() async {
-    if (_text.trim().isEmpty || _submitting) return;
-    setState(() => _submitting = true);
-    final result = await _controller.submitText(_text);
-    if (!mounted) return;
-    setState(() {
-      _submitting = false;
-      _wrongLanguage = result == SubmitTextResult.notEnglish;
-    });
-    // Ẩn bàn phím để không che nút "Tiếp tục" ở màn nhỏ (360×640).
-    if (result == SubmitTextResult.accepted) {
-      _focusNode.unfocus();
-    }
-  }
-
-  void _onChanged(String value) {
-    setState(() {
-      _text = value;
-      _wrongLanguage = false;
-    });
-  }
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
   }
 
   @override
@@ -161,23 +118,10 @@ class _QuizFillScreenState extends ConsumerState<QuizFillScreen> {
   }
 
   Widget _buildActive(QuizActive active) {
-    // Mỗi câu mới: reset chữ track/state và tự focus ô nhập.
-    if (active.index != _lastFilledIndex) {
-      _lastFilledIndex = active.index;
-      _text = '';
-      _wrongLanguage = false;
-      _submitting = false;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focusNode.requestFocus();
-      });
-    }
-
     final question = active.current;
     final vocab = question.vocab;
-    final result = active.fillResult;
     final hint = buildFillBlankHint(vocab.word);
     final sentence = buildSentenceWithBlank(vocab.exampleEn, vocab.word);
-    final canCheck = !_submitting && result == null && _text.trim().isNotEmpty;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
@@ -233,46 +177,14 @@ class _QuizFillScreenState extends ConsumerState<QuizFillScreen> {
             ),
           ],
           const SizedBox(height: 16),
-          AppTextField(
-            key: ValueKey('fill-field-${active.index}'),
-            focusNode: _focusNode,
+          QuizTextAnswerPanel(
             label: 'Từ tiếng Anh',
-            autocorrect: false,
-            enableSuggestions: false,
-            textCapitalization: TextCapitalization.none,
-            textInputAction: TextInputAction.done,
-            onChanged: result == null ? _onChanged : null,
-            onSubmitted: (result == null && !_submitting)
-                ? (_) => _submit()
-                : null,
-            errorText: _wrongLanguage && result == null
-                ? 'Vui lòng nhập từ bằng tiếng Anh.'
-                : null,
-            showSuccess: result?.isCorrect ?? false,
-            showErrorState: result != null && !result.isCorrect,
-            readOnly: result != null,
+            questionIndex: active.index,
+            result: active.fillResult,
+            answerWord: vocab.word,
+            onSubmit: _controller.submitText,
+            onContinue: () => _controller.continueNext(),
           ),
-          const SizedBox(height: 12),
-          if (result == null)
-            AppButton(
-              label: 'Kiểm tra',
-              expanded: true,
-              onPressed: canCheck ? _submit : null,
-            )
-          else ...[
-            AppFeedbackBar(
-              isCorrect: result.isCorrect,
-              message: result.isCorrect
-                  ? 'Chính xác!'
-                  : 'Chưa đúng. Đáp án đúng: ${vocab.word}',
-            ),
-            const SizedBox(height: 12),
-            AppButton(
-              label: 'Tiếp tục',
-              expanded: true,
-              onPressed: () => _controller.continueNext(),
-            ),
-          ],
         ],
       ),
     );

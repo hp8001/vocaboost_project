@@ -10,7 +10,10 @@ abstract interface class TtsService {
   Future<void> initialize();
 
   /// Phát âm [text] bằng giọng mặc định en-US.
-  Future<void> speak(String text);
+  ///
+  /// [slow] = true → phát chậm (tốc độ [TtsConstants.slowSpeechRate]);
+  /// mặc định false = hành vi cũ (không can thiệp tốc độ đọc của hệ thống).
+  Future<void> speak(String text, {bool slow = false});
 
   /// Dừng phát âm đang chạy (nếu có).
   Future<void> stop();

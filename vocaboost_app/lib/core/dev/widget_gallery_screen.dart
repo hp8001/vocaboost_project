@@ -99,8 +99,13 @@ class WidgetGalleryScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          // Cùng mẫu với vocab_list_screen: Wrap để không tràn phải
+                          // ở cỡ chữ lớn; spacing 12 khi cùng hàng.
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 12,
+                            runSpacing: 4,
                             children: [
                               Text(
                                 'Đã thuần thục 2/10 từ',

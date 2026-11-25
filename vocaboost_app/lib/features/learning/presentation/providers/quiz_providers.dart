@@ -199,12 +199,13 @@ class QuizController extends AsyncNotifier<QuizState> {
             allActive: active,
             random: _random,
           ),
-        // Fill không cần đáp án nhiễu — options rỗng (P7b-2b).
+        // Fill/Listening không cần đáp án nhiễu — options rỗng (P7b-2b/-3).
         QuizMode.fillBlank => [
             for (final v in pool) QuizQuestion(vocab: v, options: const []),
           ],
-        QuizMode.listening =>
-          throw StateError('Chế độ ${mode.name} chưa được hỗ trợ.'),
+        QuizMode.listening => [
+            for (final v in pool) QuizQuestion(vocab: v, options: const []),
+          ],
       };
       // Sau khi loại từ thiếu nhiễu, nếu còn dưới ngưỡng tối thiểu → Empty.
       if (questions.length < QuizConstants.minLearnedWordsForQuiz) {
@@ -311,7 +312,9 @@ class QuizController extends AsyncNotifier<QuizState> {
     final s = state.value;
     if (s is! QuizActive) return SubmitTextResult.ignored;
     if (s.result != null || s.fillResult != null) return SubmitTextResult.ignored;
-    if (mode != QuizMode.fillBlank) return SubmitTextResult.ignored;
+    if (mode != QuizMode.fillBlank && mode != QuizMode.listening) {
+      return SubmitTextResult.ignored;
+    }
     if (_textSubmitting) return SubmitTextResult.busy;
 
     _textSubmitting = true;

@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -89,6 +92,21 @@ Future<GoRouter> pumpList(
 }
 
 void main() {
+  // flutter_test dùng font Ahem (mỗi ký tự là ô vuông = cỡ chữ) → chuỗi rộng
+  // hơn nhiều so với font thật, làm Wrap đẩy xuống dòng dù ở 1.0x. Nạp font hệ
+  // thống thật (Segoe UI) dưới tên 'Roboto' để đo layout sát với thiết bị.
+  var realFontLoaded = false;
+
+  setUpAll(() async {
+    final fontFile = File(r'C:\Windows\Fonts\segoeui.ttf');
+    if (!fontFile.existsSync()) return;
+    final bytes = fontFile.readAsBytesSync();
+    final loader = FontLoader('Roboto')
+      ..addFont(Future.value(ByteData.sublistView(bytes)));
+    await loader.load();
+    realFontLoaded = true;
+  });
+
   group('VocabListScreen — nối tiến độ (L13)', () {
     testWidgets('chip trạng thái từng từ theo word_progress', (tester) async {
       await pumpList(
@@ -208,6 +226,122 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_back));
       await tester.pumpAndSettle();
       expect(router.state.matchedLocation, '/topics');
+    });
+  });
+
+  group('VocabListScreen — thẻ tiến độ không tràn (P-FIX P7b-3)', () {
+    Future<void> pumpOverflow(
+      WidgetTester tester, {
+      required int total,
+      required Map<String, WordProgress> progress,
+    }) async {
+      final r = GoRouter(
+        initialLocation: '/topics/family',
+        routes: [
+          GoRoute(
+            path: '/topics',
+            builder: (_, _) =>
+                const Scaffold(body: Center(child: Text('TOPICS_ROOT'))),
+          ),
+          GoRoute(
+            path: '/topics/:topicId',
+            builder: (_, _) => const VocabListScreen(topicId: 'family'),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authStateProvider.overrideWith((ref) => Stream.value('u1')),
+            topicRepositoryProvider.overrideWithValue(
+              FakeTopicRepository(
+                topics: [makeTopic(nameVi: 'Gia đình', totalWords: total)],
+              ),
+            ),
+            vocabularyRepositoryProvider.overrideWithValue(
+              FakeVocabularyRepository(
+                vocabularies: [
+                  for (var i = 1; i <= total; i++)
+                    makeVocabulary(id: 'w$i', word: 'word$i'),
+                ],
+              ),
+            ),
+            progressRepositoryProvider.overrideWithValue(
+              FakeProgressRepository(progressByWord: progress),
+            ),
+            nowProvider.overrideWithValue(
+              () => DateTime.utc(2026, 11, 20, 8, 0),
+            ),
+          ],
+          child: MaterialApp.router(routerConfig: r),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Map<String, WordProgress> masteredUpTo(int n) => {
+          for (var i = 1; i <= n; i++)
+            'w$i': _progress(wordId: 'w$i', state: 'review', stability: 16),
+        };
+
+    void setViewport(WidgetTester tester, double scale) {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
+
+    testWidgets('không overflow ở 360×640 với 0.85/1.0/1.15/1.3x (1/10, 10/10, 0/10)',
+        (tester) async {
+      for (final scale in [0.85, 1.0, 1.15, 1.3]) {
+        setViewport(tester, scale);
+
+        await pumpOverflow(tester, total: 10, progress: masteredUpTo(1));
+        expect(tester.takeException(), isNull, reason: '1/10 @ $scale');
+
+        await pumpOverflow(tester, total: 10, progress: masteredUpTo(10));
+        expect(tester.takeException(), isNull, reason: '10/10 @ $scale');
+
+        await pumpOverflow(tester, total: 10, progress: {});
+        expect(tester.takeException(), isNull, reason: '0/10 @ $scale');
+      }
+    });
+
+    testWidgets('ở 1.0x: hai chữ cùng một hàng và cách nhau ≥12dp', (tester) async {
+      expect(realFontLoaded, isTrue,
+          reason: 'Không nạp được font hệ thống để đo layout thật ở 360dp');
+      setViewport(tester, 1.0);
+      await pumpOverflow(tester, total: 10, progress: masteredUpTo(1));
+
+      final left = tester.getRect(find.text('Đã thuần thục 1/10 từ'));
+      final right = tester.getRect(find.text('10% hoàn thành'));
+
+      // Cùng một hàng: khoảng tung của hai chữ phải chồng lên nhau.
+      expect(left.bottom > right.top && right.bottom > left.top, isTrue,
+          reason: 'hai chữ phải nằm trên cùng một hàng ở 1.0x');
+      expect(right.left - left.right >= 12.0, isTrue,
+          reason: 'khoảng cách tối thiểu giữa hai chữ là 12dp');
+    });
+
+    testWidgets('hàng chip lọc cuộn ngang được, không bị cắt cứng (1.3x)',
+        (tester) async {
+      setViewport(tester, 1.3);
+      await pumpOverflow(tester, total: 10, progress: {});
+
+      final scrollable = tester.widget<SingleChildScrollView>(
+        find.ancestor(
+          of: find.widgetWithText(AppChip, 'Tất cả'),
+          matching: find.byType(SingleChildScrollView),
+        ),
+      );
+      expect(scrollable.scrollDirection, Axis.horizontal);
+
+      await tester.drag(find.byType(SingleChildScrollView).first, const Offset(-300, 0));
+      await tester.pump();
+      expect(find.widgetWithText(AppChip, 'Thuần thục'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }
