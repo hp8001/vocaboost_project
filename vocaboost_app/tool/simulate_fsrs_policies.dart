@@ -72,11 +72,16 @@ String _learnerLabel(LearnerKind l) => switch (l) {
       LearnerKind.p60 => '60% đúng — sai khi i%5 ∈ {3, 0}',
     };
 
+/// Giá trị lịch sử của chính sách P1/P3 trước P-RATE (MC đúng → 2),
+/// KHÔNG đổi theo QuizConstants (sau P-RATE mcCorrectRating = 3) — để
+/// hành vi lịch sử của mô phỏng giữ nguyên khi so CSV.
+const int _mcHardHistoricalRating = 2;
+
 /// Rating của câu Trắc nghiệm ĐÚNG theo chính sách.
 int _mcCorrectRating(PolicyKind p) => switch (p) {
-      PolicyKind.p1 => QuizConstants.mcCorrectRating, // 2
+      PolicyKind.p1 => _mcHardHistoricalRating, // 2 (lịch sử trước P-RATE)
       PolicyKind.p2 => QuizConstants.fillListenCorrectRating, // 3
-      PolicyKind.p3 => QuizConstants.mcCorrectRating, // 2
+      PolicyKind.p3 => _mcHardHistoricalRating, // 2 (lịch sử trước P-RATE)
     };
 
 _QuestionKind _questionKind(MixKind mix, int i) {

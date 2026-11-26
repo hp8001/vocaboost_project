@@ -12,11 +12,14 @@ abstract final class QuizConstants {
   /// Số đáp án nhiễu của câu Trắc nghiệm (tổng 4 đáp án).
   static const int distractorCount = 3;
 
-  /// Ánh xạ đúng → rating FSRS ở chế độ Multiple Choice: Hard (2).
-  /// (Đã chốt P7b-1 — không dùng Easy.)
-  static const int mcCorrectRating = 2;
+  /// Ánh xạ đúng → rating FSRS ở chế độ Multiple Choice: Good (3).
+  /// (Quyết định P2 sau entry 38: mọi câu trả lời đúng → Good(3);
+  /// chính sách cũ Hard(2) làm difficulty leo dần và gắn isWeak sai cho
+  /// người luôn trả lời đúng khi chỉ làm Trắc nghiệm.)
+  static const int mcCorrectRating = 3;
 
-  /// Ánh xạ đúng → rating FSRS ở chế độ Fill/Listening (lát sau): Good (3).
+  /// Ánh xạ đúng → rating FSRS ở chế độ Fill/Listening: Good (3).
+  /// (Quyết định P2 sau entry 38: mọi câu trả lời đúng → Good(3).)
   static const int fillListenCorrectRating = 3;
 
   /// Ánh xạ sai → rating FSRS ở mọi chế độ: Again (1).

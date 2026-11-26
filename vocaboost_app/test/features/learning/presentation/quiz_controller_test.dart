@@ -161,7 +161,7 @@ void main() {
       expect(s.result, isNull);
     });
 
-    test('trả lời đúng câu đầu: lưu tiến độ rating Hard (2), kết quả đúng', () async {
+    test('trả lời đúng câu đầu: lưu tiến độ rating Good (3), kết quả đúng', () async {
       container = makeContainer(progress: fourDueProgress());
       final s = activeOrFail(await initSession());
       answer(correctIndexOf(s));
@@ -169,7 +169,7 @@ void main() {
 
       expect(progressRepo.saved.length, 1);
       expect(progressRepo.saved.single.wordId, 'w1');
-      expect(progressRepo.saved.single.lastRating, 2);
+      expect(progressRepo.saved.single.lastRating, 3);
       expect(after.result!.isCorrect, isTrue);
       expect(after.rated, {'w1'});
     });
@@ -215,7 +215,7 @@ void main() {
       expect(after.result!.isCorrect, isFalse);
     });
 
-    test('đúng đến hạn lưu Hard; đúng chưa đến hạn không lưu (cùng phiên)', () async {
+    test('đúng đến hạn lưu Good; đúng chưa đến hạn không lưu (cùng phiên)', () async {
       final progress = {
         'w1': makeProgress(
             wordId: 'w1', next: DateTime.utc(2026, 11, 18, 8, 0)),
@@ -227,7 +227,7 @@ void main() {
       container = makeContainer(progress: progress);
       var s = activeOrFail(await initSession());
 
-      // Hai câu đầu là từ đến hạn (w1, w2) — trả lời đúng → lưu Hard.
+      // Hai câu đầu là từ đến hạn (w1, w2) — trả lời đúng → lưu Good.
       expect(s.current.vocab.id, 'w1');
       answer(correctIndexOf(s));
       next();

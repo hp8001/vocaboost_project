@@ -141,9 +141,11 @@ abstract final class QuizEngine {
   static bool isCorrectAnswer(QuizQuestion question, int optionIndex) =>
       question.options[optionIndex].id == question.vocab.id;
 
-  /// Quy tắc chấm + cập nhật FSRS của bài kiểm tra (P7b-1):
+  /// Quy tắc chấm + cập nhật FSRS của bài kiểm tra (P2 sau entry 38):
   /// - Sai → luôn Again (1) và luôn applyReview (kể cả từ chưa đến hạn).
-  /// - Đúng → MC: Hard (2); Fill/Listening (lát sau): Good (3).
+  /// - Đúng → mọi chế độ (MC, Fill/Listening): Good (3).
+  ///   (Quyết định P2: Hard cho mỗi câu MC đúng làm difficulty leo dần và
+  ///   gắn isWeak sai cho người luôn trả lời đúng — xem entry 38.)
   /// - Chỉ applyReview khi từ ĐẾN HẠN ([isDue]) hoặc trả lời SAI; đúng mà
   ///   chưa đến hạn chỉ tính điểm phiên, không đổi lịch.
   static ({int rating, bool applyFsrs}) decideReview({
