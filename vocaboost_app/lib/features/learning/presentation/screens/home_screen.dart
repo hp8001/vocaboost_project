@@ -8,6 +8,13 @@ import '../../../../core/widgets/app_top_bar.dart';
 ///
 /// P5: thêm lối vào tạm thời tới danh sách chủ đề (/topics) để flow
 /// "Xem chủ đề" chạm tới được; sẽ được thay bằng màn Home thật ở task sau.
+///
+/// P-FIX (P7b-4): Home KHÔNG có ô nhập chữ nên Scaffold dùng
+/// `resizeToAvoidBottomInset: false` — vùng body không bị bàn phím thu hẹp
+/// trong lúc chuyển cảnh từ màn có bàn phím (Điền từ / Nghe và gõ /
+/// Đăng nhập / Đăng ký), tránh tràn bố cục khi bàn phím đang đóng.
+/// Màn Home thật (P8/L02) PHẢI giữ nguyên tính chất này: không tràn khi
+/// bàn phím đang đóng.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -15,6 +22,8 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
+      // Không thu hẹp body theo bàn phím (Home không có ô nhập chữ).
+      resizeToAvoidBottomInset: false,
       appBar: const AppTopBar(title: 'Trang chủ'),
       body: Center(
         child: Column(
