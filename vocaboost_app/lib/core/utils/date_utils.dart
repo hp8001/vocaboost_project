@@ -24,3 +24,19 @@ String formatVietnamDate(DateTime dateTime) {
   final month = vn.month.toString().padLeft(2, '0');
   return '$day/$month/${vn.year}';
 }
+
+/// Trả về thời điểm 00:00 theo giờ Việt Nam (UTC+7) của NGÀY LỊCH chứa
+/// [dateTime], dưới dạng [DateTime] UTC (chỉ giữ ngày/tháng/năm).
+/// Ví dụ: 2026-11-27 16:59:59Z (= 23:59:59 VN) → 2026-11-26 17:00Z
+/// và 2026-11-27 17:00:00Z (= 00:00:00 VN ngày 28) → 2026-11-27 17:00Z.
+DateTime startOfVietnamDayUtc(DateTime dateTime) {
+  final vn = dateTime.toUtc().add(const Duration(hours: 7));
+  return DateTime.utc(vn.year, vn.month, vn.day)
+      .subtract(const Duration(hours: 7));
+}
+
+/// Số ngày lịch chênh nhau giữa hai mốc thời gian theo giờ Việt Nam (UTC+7).
+/// Kết quả = dayIndex(a) − dayIndex(b); âm nếu `a` trước `b`.
+int vietnamDayDifference(DateTime a, DateTime b) =>
+    startOfVietnamDayUtc(a).difference(startOfVietnamDayUtc(b)).inDays;
+

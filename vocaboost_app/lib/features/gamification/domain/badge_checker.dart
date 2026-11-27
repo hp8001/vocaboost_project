@@ -1,0 +1,57 @@
+import 'badge_definition.dart';
+
+/// Kiểm tra huy hiệu nào được trao sau một phiên học.
+///
+/// Quyết định P8-1a:
+/// - `words_learned`: totalWordsLearned (sau phiên) ≥ conditionValue.
+/// - `streak`: currentStreak (sau phiên) ≥ conditionValue.
+/// - `topic_done`: số chủ đề hoàn thành trong phiên ≥ conditionValue
+///   (conditionValue > 1 CHƯA hỗ trợ → bỏ qua, không ném lỗi).
+/// - `pronunciation` và conditionType lạ: bỏ qua (pronunciation sẽ được bổ
+///   sung ở P9 cùng logic và test của nó).
+/// - Không trao trùng huy hiệu đã có; trả theo đúng thứ tự badges_master.
+class BadgeChecker {
+  const BadgeChecker();
+
+  List<BadgeDefinition> check({
+    required List<BadgeDefinition> badgeMaster,
+    required Set<String> ownedBadgeIds,
+    required int totalWordsLearned,
+    required int currentStreak,
+    required int topicsCompletedInSession,
+  }) {
+    final earned = <BadgeDefinition>[];
+    for (final badge in badgeMaster) {
+      if (ownedBadgeIds.contains(badge.id)) continue;
+      if (_isEarned(
+            badge,
+            totalWordsLearned: totalWordsLearned,
+            currentStreak: currentStreak,
+            topicsCompletedInSession: topicsCompletedInSession,
+          )) {
+        earned.add(badge);
+      }
+    }
+    return earned;
+  }
+
+  bool _isEarned(
+    BadgeDefinition badge, {
+    required int totalWordsLearned,
+    required int currentStreak,
+    required int topicsCompletedInSession,
+  }) {
+    switch (badge.conditionType) {
+      case 'words_learned':
+        return totalWordsLearned >= badge.conditionValue;
+      case 'streak':
+        return currentStreak >= badge.conditionValue;
+      case 'topic_done':
+        if (badge.conditionValue > 1) return false;
+        return topicsCompletedInSession >= badge.conditionValue;
+      default:
+        // pronunciation và conditionType lạ: bỏ qua, không ném lỗi.
+        return false;
+    }
+  }
+}
