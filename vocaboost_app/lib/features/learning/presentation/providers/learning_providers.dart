@@ -169,6 +169,32 @@ class LearningController extends AsyncNotifier<LearningState> {
   final Map<int, int> _ratingCounts = {};
   bool _finished = false;
 
+  /// Tập id từ ACTIVE của chủ đề (chụp khi dựng phiên) — để tính topicCompleted.
+  late Set<String> _activeIds;
+
+  /// Tập id từ đã có tiến độ TRƯỚC phiên (key của progressByWord).
+  late Set<String> _progressedBeforeIds;
+
+  /// Cờ hoàn thành chủ đề: hợp của (id từ đã có tiến độ trước phiên) và
+  /// (id từ đã đánh giá trong phiên) phủ hết tập id từ active của chủ đề.
+  ///
+  /// Tiến độ mồ côi (từ đã bị ẩn/xóa) không nằm trong [activeIds] nên
+  /// không được tính vào việc phủ. Trả false khi [activeIds] rỗng (không
+  /// có từ active → không thể hoàn thành chủ đề).
+  static bool isTopicCompleted({
+    required Set<String> activeIds,
+    required Set<String> progressedBeforeIds,
+    required Set<String> ratedIds,
+  }) {
+    if (activeIds.isEmpty) return false;
+    for (final id in activeIds) {
+      if (!progressedBeforeIds.contains(id) && !ratedIds.contains(id)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   @override
   Future<LearningState> build() async {
     final auth = ref.watch(authStateProvider);
@@ -201,6 +227,9 @@ class LearningController extends AsyncNotifier<LearningState> {
       ]);
       final vocabularies = results[0] as List<Vocabulary>;
       final progressByWord = results[1] as Map<String, WordProgress>;
+
+      _activeIds = {for (final v in vocabularies) v.id};
+      _progressedBeforeIds = progressByWord.keys.toSet();
 
       // Hàng đợi = từ active chưa có tiến độ, tối đa newWordsPerSession,
       // giữ thứ tự ổn định (repository đã sắp theo word).
@@ -284,7 +313,7 @@ class LearningController extends AsyncNotifier<LearningState> {
 
     final newRated = {...s.rated, vocab.id};
     if (s.index + 1 >= s.total) {
-      _finish(newRated.length, s.startedAt);
+      _finish(newRated.length, s.startedAt, newRated);
     } else {
       state = AsyncData(LearningActive(
         queue: s.queue,
@@ -312,10 +341,16 @@ class LearningController extends AsyncNotifier<LearningState> {
       correctCount: _correctCount,
       incorrectCount: _incorrectCount,
       ratingCounts: _ratingCounts,
+      topicId: _topicId,
+      topicCompleted: isTopicCompleted(
+        activeIds: _activeIds,
+        progressedBeforeIds: _progressedBeforeIds,
+        ratedIds: s.rated,
+      ),
     ));
   }
 
-  void _finish(int wordsStudied, DateTime startedAt) {
+  void _finish(int wordsStudied, DateTime startedAt, Set<String> rated) {
     _finished = true;
     final summary = SessionSummary(
       startedAt: startedAt,
@@ -324,6 +359,12 @@ class LearningController extends AsyncNotifier<LearningState> {
       correctCount: _correctCount,
       incorrectCount: _incorrectCount,
       ratingCounts: _ratingCounts,
+      topicId: _topicId,
+      topicCompleted: isTopicCompleted(
+        activeIds: _activeIds,
+        progressedBeforeIds: _progressedBeforeIds,
+        ratedIds: rated,
+      ),
     );
     state = AsyncData(LearningCompleted(summary));
     _acceptOnce(summary);

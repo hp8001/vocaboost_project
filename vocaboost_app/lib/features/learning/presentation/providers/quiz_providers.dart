@@ -131,6 +131,7 @@ class QuizController extends AsyncNotifier<QuizState> {
 
   int _correctCount = 0;
   int _incorrectCount = 0;
+  int _dueCorrectCount = 0;
   final Map<int, int> _ratingCounts = {};
   bool _finished = false;
   bool _anyProgressSaved = false;
@@ -171,6 +172,7 @@ class QuizController extends AsyncNotifier<QuizState> {
 
     _correctCount = 0;
     _incorrectCount = 0;
+    _dueCorrectCount = 0;
     _ratingCounts.clear();
     _finished = false;
     _anyProgressSaved = false;
@@ -274,6 +276,7 @@ class QuizController extends AsyncNotifier<QuizState> {
 
     if (isCorrect) {
       _correctCount++;
+      if (isDue) _dueCorrectCount++;
     } else {
       _incorrectCount++;
     }
@@ -380,6 +383,7 @@ class QuizController extends AsyncNotifier<QuizState> {
 
       if (isCorrect) {
         _correctCount++;
+        if (isDue) _dueCorrectCount++;
       } else {
         _incorrectCount++;
       }
@@ -438,6 +442,7 @@ class QuizController extends AsyncNotifier<QuizState> {
       wordsStudied: studied,
       correctCount: _correctCount,
       incorrectCount: _incorrectCount,
+      dueCorrectCount: _dueCorrectCount,
       ratingCounts: _ratingCounts,
       sessionType: SessionType.quiz,
     ));
@@ -451,6 +456,7 @@ class QuizController extends AsyncNotifier<QuizState> {
       wordsStudied: wordsStudied,
       correctCount: _correctCount,
       incorrectCount: _incorrectCount,
+      dueCorrectCount: _dueCorrectCount,
       ratingCounts: _ratingCounts,
       sessionType: SessionType.quiz,
     );
