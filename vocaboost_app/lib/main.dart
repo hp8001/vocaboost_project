@@ -8,8 +8,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/dev/firebase_smoke_test.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/utils/clock.dart';
 import 'core/widgets/text_scale_clamp.dart';
 import 'features/auth/presentation/providers/auth_providers.dart';
+import 'features/gamification/data/firestore_study_session_sink.dart';
+import 'features/learning/presentation/providers/learning_providers.dart';
 import 'features/profile/domain/user_profile.dart';
 import 'features/vocabulary/presentation/providers/vocabulary_providers.dart';
 import 'firebase_options.dart';
@@ -20,7 +23,19 @@ Future<void> main() async {
   runFirebaseSmokeTest();
   final prefs = await SharedPreferences.getInstance();
   runApp(ProviderScope(
-    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      // P8-2: writer thật ghi users/{uid}/sessions, cập nhật users và trao
+      // huy hiệu bằng một WriteBatch. Default của studySessionSinkProvider vẫn
+      // là Noop (test cũ không đụng Firebase).
+      studySessionSinkProvider.overrideWith(
+        (ref) => FirestoreStudySessionSink(
+          firestore: ref.watch(firestoreProvider),
+          currentUid: () => ref.read(authStateProvider).value,
+          now: ref.read(nowProvider),
+        ),
+      ),
+    ],
     child: const VocaBoostApp(),
   ));
 }
