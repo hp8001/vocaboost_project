@@ -4,6 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import 'package:vocaboost_app/features/learning/presentation/screens/home_screen.dart';
 
+import '../../../helpers/fake_progress_repository.dart';
+import '../../../helpers/fake_vocabulary_repositories.dart';
+import '../../../helpers/pump_home.dart';
+
 /// P-FIX (P7b-4) — Home không tràn bố cục khi bàn phím đang đóng.
 ///
 /// Log thật từ `flutter run`: 'A RenderFlex overflowed by 26 pixels on the
@@ -37,18 +41,9 @@ void setSmallScreen(
   addTearDown(tester.view.resetViewInsets);
 }
 
-Future<void> pumpHome(WidgetTester tester) async {
-  final router = GoRouter(
-    initialLocation: '/home',
-    routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())],
-  );
-  await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-  await settle(tester);
-}
-
 void expectAllNavButtonsPresent() {
   for (final label in _navButtons) {
-    expect(find.text(label), findsOneWidget);
+    expect(inTempTools(label), findsOneWidget);
   }
 }
 
@@ -56,21 +51,36 @@ void main() {
   group('Home không tràn khi bàn phím đang đóng', () {
     testWidgets('viewInsets bottom 300 @360×640 textScale 1.0', (tester) async {
       setSmallScreen(tester, textScale: 1.0, keyboard: true);
-      await pumpHome(tester);
+      await pumpHome(
+        tester,
+        progress: FakeProgressRepository(),
+        topics: FakeTopicRepository(topics: [makeTopic()]),
+        vocab: FakeVocabularyRepository(vocabularies: [makeVocabulary()]),
+      );
       expect(tester.takeException(), isNull);
       expectAllNavButtonsPresent();
     });
 
     testWidgets('viewInsets bottom 300 @360×640 textScale 1.3', (tester) async {
       setSmallScreen(tester, textScale: 1.3, keyboard: true);
-      await pumpHome(tester);
+      await pumpHome(
+        tester,
+        progress: FakeProgressRepository(),
+        topics: FakeTopicRepository(topics: [makeTopic()]),
+        vocab: FakeVocabularyRepository(vocabularies: [makeVocabulary()]),
+      );
       expect(tester.takeException(), isNull);
       expectAllNavButtonsPresent();
     });
 
     testWidgets('không bàn phím @360×640 textScale 1.3', (tester) async {
       setSmallScreen(tester, textScale: 1.3);
-      await pumpHome(tester);
+      await pumpHome(
+        tester,
+        progress: FakeProgressRepository(),
+        topics: FakeTopicRepository(topics: [makeTopic()]),
+        vocab: FakeVocabularyRepository(vocabularies: [makeVocabulary()]),
+      );
       expect(tester.takeException(), isNull);
       expectAllNavButtonsPresent();
     });
@@ -109,11 +119,16 @@ void main() {
         ],
       );
 
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-      await settle(tester);
+      await pumpHome(
+        tester,
+        router: router,
+        progress: FakeProgressRepository(),
+      );
       expectAllNavButtonsPresent();
 
       // Đi vào /quiz/fill (màn có AppTextField) trong khi bàn phím đang mở.
+      await tester.ensureVisible(find.text('Điền từ'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Điền từ'));
       await tester.pumpAndSettle();
       expect(find.text('FILL'), findsOneWidget);
@@ -134,6 +149,10 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
       expectAllNavButtonsPresent();
+
+      // P8-3: Home chờ 400ms sau pop để refresh — pump hết timer.
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(tester.takeException(), isNull);
     });
   });
 }

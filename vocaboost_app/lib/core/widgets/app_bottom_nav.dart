@@ -8,6 +8,31 @@ class AppBottomNavItem {
   final IconData? selectedIcon;
 }
 
+/// Danh sách 5 tab dùng chung (Home L02 + TopicList L03).
+const List<AppBottomNavItem> kAppBottomNavItems = [
+  AppBottomNavItem(
+    label: 'Trang chủ',
+    icon: Icons.home_outlined,
+    selectedIcon: Icons.home,
+  ),
+  AppBottomNavItem(
+    label: 'Chủ đề',
+    icon: Icons.grid_view_outlined,
+    selectedIcon: Icons.grid_view,
+  ),
+  AppBottomNavItem(label: 'Ôn tập', icon: Icons.autorenew),
+  AppBottomNavItem(
+    label: 'Xếp hạng',
+    icon: Icons.emoji_events_outlined,
+    selectedIcon: Icons.emoji_events,
+  ),
+  AppBottomNavItem(
+    label: 'Hồ sơ',
+    icon: Icons.person_outline,
+    selectedIcon: Icons.person,
+  ),
+];
+
 /// Thanh điều hướng đáy theo L08:
 /// - Cao 64, nền `--sc` (surfaceContainer).
 /// - Mỗi tab là cột flex 1: icon 24 + label lm (cách 2px), top 6.

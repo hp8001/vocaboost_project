@@ -154,34 +154,11 @@ class _TopicCard extends StatelessWidget {
 class _TopicBottomNav extends StatelessWidget {
   const _TopicBottomNav();
 
-  static const items = [
-    AppBottomNavItem(
-      label: 'Trang chủ',
-      icon: Icons.home_outlined,
-      selectedIcon: Icons.home,
-    ),
-    AppBottomNavItem(
-      label: 'Chủ đề',
-      icon: Icons.grid_view_outlined,
-      selectedIcon: Icons.grid_view,
-    ),
-    AppBottomNavItem(label: 'Ôn tập', icon: Icons.autorenew),
-    AppBottomNavItem(
-      label: 'Xếp hạng',
-      icon: Icons.emoji_events_outlined,
-      selectedIcon: Icons.emoji_events,
-    ),
-    AppBottomNavItem(
-      label: 'Hồ sơ',
-      icon: Icons.person_outline,
-      selectedIcon: Icons.person,
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
     return AppBottomNav(
-      items: items,
+      items: kAppBottomNavItems,
       currentIndex: 1,
       onDestinationSelected: (index) {
         if (index == 0) {

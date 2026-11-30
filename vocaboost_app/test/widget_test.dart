@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vocaboost_app/features/auth/presentation/providers/auth_providers.dart';
+import 'package:vocaboost_app/features/learning/presentation/screens/home_screen.dart';
 import 'package:vocaboost_app/features/profile/domain/user_profile.dart';
 import 'package:vocaboost_app/main.dart';
 
@@ -82,7 +83,7 @@ void main() {
     await tester.pump();
     repo.emitProfile(_profile());
     await tester.pumpAndSettle();
-    expect(find.text('Home — sẽ hoàn thiện ở P5'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('admin đã đăng nhập -> /admin', (tester) async {
