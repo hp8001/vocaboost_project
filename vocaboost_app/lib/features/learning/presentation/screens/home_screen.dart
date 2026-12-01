@@ -81,6 +81,10 @@ class HomeScreen extends ConsumerWidget {
       await _openProgressRoute(context, ref, '/review');
       return;
     }
+    if (index == 3) {
+      context.go('/leaderboard');
+      return;
+    }
     if (index != 0) _showComingSoon(context);
   }
 

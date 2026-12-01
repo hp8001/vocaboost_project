@@ -169,6 +169,10 @@ class _TopicBottomNav extends StatelessWidget {
           context.push('/review');
           return;
         }
+        if (index == 3) {
+          context.go('/leaderboard');
+          return;
+        }
         if (index == 1) return;
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()

@@ -40,3 +40,31 @@ DateTime startOfVietnamDayUtc(DateTime dateTime) {
 int vietnamDayDifference(DateTime a, DateTime b) =>
     startOfVietnamDayUtc(a).difference(startOfVietnamDayUtc(b)).inDays;
 
+/// Trả về thời điểm 00:00 thứ Hai của TUẦN chứa [now] theo giờ Việt Nam
+/// (UTC+7), dưới dạng [DateTime] UTC.
+///
+/// Tuần bắt đầu thứ Hai 00:00 theo UTC+7 (trùng quy ước reset của bảng xếp
+/// hạng — xem plan v33 > xp_gamification.leaderboard.reset).
+DateTime startOfVietnamWeekUtc(DateTime now) {
+  final utc = now.toUtc();
+  // Chuyển sang giờ VN để tính ngày trong tuần.
+  final vn = utc.add(const Duration(hours: 7));
+  // dart:core DateTime.weekday: thứ Hai = 1 ... Chủ nhật = 7.
+  final daysSinceMonday = (vn.weekday - DateTime.monday) % 7;
+  final mondayLocal = DateTime.utc(vn.year, vn.month, vn.day)
+      .subtract(Duration(days: daysSinceMonday));
+  return mondayLocal.subtract(const Duration(hours: 7));
+}
+
+/// Nhãn tuần dạng "Tuần dd/MM – dd/MM" (thứ Hai → Chủ nhật theo UTC+7) cho
+/// [now]. Tự ghép chuỗi, không phụ thuộc khởi tạo locale.
+String formatVietnamWeekLabel(DateTime now) {
+  final startUtc = startOfVietnamWeekUtc(now);
+  final sundayUtc = startUtc.add(const Duration(days: 6));
+  final startVn = startUtc.add(const Duration(hours: 7));
+  final sundayVn = sundayUtc.add(const Duration(hours: 7));
+  String two(int n) => n.toString().padLeft(2, '0');
+  return 'Tuần ${two(startVn.day)}/${two(startVn.month)} – '
+      '${two(sundayVn.day)}/${two(sundayVn.month)}';
+}
+

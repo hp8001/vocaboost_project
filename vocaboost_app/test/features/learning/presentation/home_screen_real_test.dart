@@ -215,13 +215,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     });
 
-    testWidgets('tab Xếp hạng → SnackBar, không đổi route', (tester) async {
+    testWidgets('tab Xếp hạng → /leaderboard', (tester) async {
       final r = homeRouter();
       await pumpHome(tester, router: r);
       await tester.tap(navTab('Xếp hạng'));
-      await tester.pump();
-      expect(find.text('Tính năng đang phát triển.'), findsOneWidget);
-      expect(r.state.matchedLocation, '/home');
+      await settle2(tester);
+      expect(r.state.matchedLocation, '/leaderboard');
     });
 
     testWidgets('tab Hồ sơ → SnackBar, không đổi route', (tester) async {

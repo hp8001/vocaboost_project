@@ -64,6 +64,7 @@ GoRouter homeRouter() => GoRouter(
         GoRoute(path: '/quiz/mc', builder: (_, _) => _markerScaffold('QUIZ')),
         GoRoute(path: '/quiz/fill', builder: (_, _) => _markerScaffold('FILL')),
         GoRoute(path: '/quiz/listen', builder: (_, _) => _markerScaffold('LISTEN')),
+        GoRoute(path: '/leaderboard', builder: (_, _) => _markerScaffold('LEADERBOARD')),
       ],
     );
 
