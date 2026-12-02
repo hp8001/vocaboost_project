@@ -19,7 +19,7 @@ class LeaderboardScreen extends ConsumerWidget {
 
   /// Ghi chú theo plan v33 > xp_gamification.leaderboard.update_latency.
   static const note =
-      'Bảng xếp hạng được cập nhật định kỳ, có thể chậm khoảng 30–60 phút so với điểm của bạn.';
+      'Bảng xếp hạng được cập nhật định kỳ, có thể chậm vài giờ so với điểm của bạn.';
 
   /// Định dạng XP theo chuẩn tiếng Việt: phân tách hàng nghìn bằng dấu chấm
   /// (vd 1240 → "1.240", 980 → "980").

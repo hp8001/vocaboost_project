@@ -187,7 +187,12 @@ void main() {
         tester,
         repo: _FakeLeaderboardRepository(entries: [_entry('a')]),
       );
-      expect(find.text(LeaderboardScreen.note), findsOneWidget);
+      expect(
+        find.text(
+          'Bảng xếp hạng được cập nhật định kỳ, có thể chậm vài giờ so với điểm của bạn.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('mình ngoài top → hàng riêng "Bạn · n XP" không hạng',

@@ -218,7 +218,7 @@ def run(db, dry_run):
     print(f'Tuần {start.isoformat()} -> {nxt.isoformat()} | người dùng: {len(users)} | '
           f'ghi leaderboard: {len(lb_set)} | xóa: {len(lb_del)} | cập nhật users: {len(up)}')
     for i, (xp, uid) in enumerate(ranked[:5], 1):
-        print(f'  top {i}: {uid[:6]}… {xp} XP')
+        print(f'  top {i}: {xp} XP')
     if dry_run:
         print('--dry-run: KHÔNG ghi gì vào Firestore.')
         return
