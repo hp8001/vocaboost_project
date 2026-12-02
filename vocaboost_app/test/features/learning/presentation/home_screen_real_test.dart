@@ -259,6 +259,7 @@ void main() {
         'Trắc nghiệm',
         'Điền từ',
         'Nghe và gõ',
+        'Huy hiệu',
       ]) {
         expect(inTempTools(label), findsOneWidget);
       }

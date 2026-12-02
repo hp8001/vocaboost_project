@@ -542,6 +542,13 @@ class _TempToolsSection extends StatelessWidget {
             variant: AppButtonVariant.outlined,
             onPressed: () => onOpenRoute('/quiz/listen'),
           ),
+          const SizedBox(height: 12),
+          // TODO(P11): chuyển sang Hồ sơ.
+          AppButton(
+            label: 'Huy hiệu',
+            variant: AppButtonVariant.outlined,
+            onPressed: () => context.push('/badges'),
+          ),
         ],
       ),
     );
