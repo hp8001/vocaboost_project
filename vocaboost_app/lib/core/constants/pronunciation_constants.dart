@@ -32,4 +32,33 @@ abstract final class PronunciationConstants {
 
   /// XP cho tier Tốt.
   static const int goodXp = 8;
+
+  // ── STT (speech_to_text 7.5.0) ──
+  /// Mã locale ÉP buộc dùng cho nghe/chấm phát âm (plan > stt_normalization).
+  ///
+  /// Định dạng `en_US` (Android trả `en_US`, iOS có thể dùng `en-US` — hàm so
+  /// khớp dung thứ containsLocale trong SpeechToTextService xử lý cả hai).
+  /// KHÔNG bao giờ tự rơi về locale mặc định của máy kh engine thiếu en_US →
+  /// LocaleUnavailable.
+  static const String speechLocaleId = 'en_US';
+
+  /// Thời gian nghe tối đa mỗi lượt (listenFor). Khởi điểm — tinh chỉnh ở P9-3.
+  static const Duration maxListeningDuration = Duration(seconds: 5);
+
+  /// Thời gian im lặng tối đa trước khi coi là hết lời (pauseFor).
+  /// Khởi điểm — tinh chỉnh ở P9-3.
+  static const Duration maxSilenceDuration = Duration(seconds: 2);
+
+  /// Đệm thời gian an toàn cho timer phòng vệ của SpeechToTextService
+  /// (timer = maxListeningDuration + độ trễ này). Không rải số ma thuật.
+  static const Duration sttDefensiveTimeoutBuffer = Duration(seconds: 5);
+
+  // ── ML Kit Language ID (google_mlkit_language_id 1.0.3) ──
+  /// Ngưỡng confidence của LanguageIdentifier.
+  ///
+  /// Lưu ý: constructor `LanguageIdentifier` của gói 1.0.3 **bắt buộc** tham số
+  /// này (không có giá trị mặc định trong gói). README của gói dùng 0.5 — cũng
+  /// là giá trị mặc định của Google ML Kit native. Không tinh chỉnh ở lát này
+  /// (P9-2).
+  static const double languageIdConfidenceThreshold = 0.5;
 }

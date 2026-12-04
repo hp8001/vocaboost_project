@@ -24,6 +24,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>VocaBoost cần quyền truy cập micro để chấm điểm phát âm tiếng Anh của bạn.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>VocaBoost sử dụng nhận dạng giọng nói để kiểm tra phát âm tiếng Anh của bạn.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -1,4 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- speech_to_text 7.5.0:
+         - RECORD_AUDIO: bắt buộc để truy cập micro cho nhận dạng giọng nói.
+         - INTERNET: nhận dạng giọng nói có thể dùng dịch vụ trực tuyến.
+         README 7.5.0 còn liệt kê BLUETOOTH/BLUETOOTH_ADMIN/BLUETOOTH_CONNECT
+         (dành cho tai nghe Bluetooth) — KHÔNG thêm vì app không dùng tai nghe
+         Bluetooth. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="VocaBoost"
         android:name="${applicationName}"
@@ -40,6 +48,11 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- speech_to_text 7.5.0: bắt buộc cho Android SDK 30+ (package
+             visibility) để truy vấn RecognitionService. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 </manifest>
