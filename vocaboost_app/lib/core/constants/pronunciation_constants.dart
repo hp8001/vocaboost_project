@@ -61,4 +61,15 @@ abstract final class PronunciationConstants {
   /// là giá trị mặc định của Google ML Kit native. Không tinh chỉnh ở lát này
   /// (P9-2).
   static const double languageIdConfidenceThreshold = 0.5;
+
+  // ── Phiên luyện (pronunciation_flow.step1) ──
+  /// Số từ tối đa trong một phiên Luyện phát âm.
+  static const int wordsPerSession = 10;
+
+  /// Số từ (token) tối đa của một từ/cụm từ được chấm điểm.
+  ///
+  /// Plan v33 > stt_normalization.scope_limit: chỉ chấm từ đơn và cụm từ
+  /// ngắn. Từ/cụm có nhiều hơn mức này (đếm token sau normalizeForScoring)
+  /// sẽ bị loại khỏi danh sách luyện.
+  static const int maxPhraseWords = 3;
 }

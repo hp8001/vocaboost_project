@@ -138,16 +138,20 @@ class SpeechToTextService implements SpeechRecognitionService {
 
     // Timer phòng vệ: không treo Future nếu plugin không bao giờ gọi lại.
     // Thời lượng lấy từ PronunciationConstants (không số ma thuật).
-    _defensiveTimer = Timer(
-      PronunciationConstants.maxListeningDuration +
-          PronunciationConstants.sttDefensiveTimeoutBuffer,
-      () => _complete(
-        sessionId,
-        const SpeechRecognitionOutcome.failure(
-          'Hết thời gian chờ kết quả nhận dạng giọng nói.',
+    // Chỉ tạo timer khi lượt CHƯA hoàn tất (nếu plugin đã gọi callback đồng
+    // bộ ngay trong listen() thì không cần).
+    if (_pending != null && !_pending!.isCompleted) {
+      _defensiveTimer = Timer(
+        PronunciationConstants.maxListeningDuration +
+            PronunciationConstants.sttDefensiveTimeoutBuffer,
+        () => _complete(
+          sessionId,
+          const SpeechRecognitionOutcome.failure(
+            'Hết thời gian chờ kết quả nhận dạng giọng nói.',
+          ),
         ),
-      ),
-    );
+      );
+    }
 
     return completer.future;
   }
@@ -160,7 +164,12 @@ class SpeechToTextService implements SpeechRecognitionService {
           onError: _onError,
           onStatus: _onStatus,
         );
-        _initialized = true;
+        // Chỉ ghi nhận đã khởi tạo khi thành công. Nếu thất bại, lượt
+        // listenOnce sau sẽ thử initialize lại (người dùng cấp quyền micro
+        // trong Cài đặt rồi quay lại vẫn dùng được).
+        if (_available) {
+          _initialized = true;
+        }
       }
       if (!_available) {
         final hasPerm = await _speech.hasPermission;
@@ -188,6 +197,13 @@ class SpeechToTextService implements SpeechRecognitionService {
   }
 
   void _handleResult(int sessionId, SpeechRecognitionResult result) {
+    if (kDebugMode) {
+      debugPrint(
+        'SpeechToText.onResult: final=${result.finalResult} '
+        'chars=${result.recognizedWords.length} '
+        '@ ${DateTime.now().toIso8601String()}',
+      );
+    }
     // partialResults=false → chỉ nhận kết quả final; chặn partial/trung gian.
     if (!result.finalResult) return;
     _complete(
@@ -201,10 +217,21 @@ class SpeechToTextService implements SpeechRecognitionService {
   }
 
   void _onError(SpeechRecognitionError error) {
+    if (kDebugMode) {
+      debugPrint(
+        'SpeechToText.onError: code="${error.errorMsg}" '
+        '@ ${DateTime.now().toIso8601String()}',
+      );
+    }
     _complete(_activeSessionId, mapSpeechErrorToOutcome(error.errorMsg));
   }
 
   void _onStatus(String status) {
+    if (kDebugMode) {
+      debugPrint(
+        'SpeechToText.onStatus: "$status" @ ${DateTime.now().toIso8601String()}',
+      );
+    }
     // 'done' mà vẫn chưa có kết quả → không nghe thấy lời nói.
     if (status == 'done') {
       _complete(_activeSessionId, const SpeechRecognitionOutcome.noSpeech());

@@ -1,0 +1,546 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:vocaboost_app/core/services/ml_kit_language_detection_service.dart';
+import 'package:vocaboost_app/core/utils/clock.dart';
+import 'package:vocaboost_app/features/auth/presentation/providers/auth_providers.dart';
+import 'package:vocaboost_app/features/learning/domain/word_progress.dart';
+import 'package:vocaboost_app/features/learning/presentation/providers/learning_providers.dart';
+import 'package:vocaboost_app/features/learning/presentation/providers/quiz_providers.dart';
+import 'package:vocaboost_app/features/pronunciation/data/speech_to_text_service.dart';
+import 'package:vocaboost_app/features/pronunciation/domain/pronunciation_score.dart';
+import 'package:vocaboost_app/features/pronunciation/domain/speech_recognition_result.dart';
+import 'package:vocaboost_app/features/pronunciation/presentation/providers/pronunciation_providers.dart';
+import 'package:vocaboost_app/features/vocabulary/domain/vocabulary.dart';
+import 'package:vocaboost_app/features/vocabulary/presentation/providers/vocabulary_providers.dart';
+
+import '../../../helpers/fake_progress_repository.dart';
+import '../../../helpers/fake_pronunciation_services.dart';
+import '../../../helpers/fake_vocabulary_repositories.dart';
+
+final _t0 = DateTime.utc(2026, 12, 4, 8, 0);
+
+Vocabulary v(String id, String word) => Vocabulary(
+      id: id,
+      word: word,
+      meaning: 'nghĩa',
+      ipa: '/ipa/',
+      exampleEn: '',
+      exampleVi: '',
+      topicId: 'family',
+      partOfSpeech: 'n',
+      cefrLevel: 'A1',
+      isActive: true,
+    );
+
+WordProgress p(String wordId, {double score = 80}) => WordProgress(
+      wordId: wordId,
+      topicId: 'family',
+      stability: 3.0,
+      difficulty: 5.0,
+      nextReviewDate: _t0.subtract(const Duration(days: 1)),
+      lastReviewDate: _t0.subtract(const Duration(days: 2)),
+      totalReviews: 3,
+      correctReviews: 2,
+      state: 'review',
+      lastRating: 3,
+      pronunciationBestScore: score,
+      isWeak: false,
+    );
+
+AsyncNotifierProvider<PronunciationController, PronunciationState> get pp =>
+    pronunciationControllerProvider;
+
+void main() {
+  late ProviderContainer container;
+  late FakeProgressRepository progressRepo;
+  late FakeVocabularyRepository vocabRepo;
+  late GatedSpeechRecognitionService speech;
+  late FakeMlKitLanguageDetectionService mlKit;
+  late RecordingTtsService tts;
+  late List<String> events;
+
+  ProviderContainer makeContainer({
+    List<Vocabulary>? vocabs,
+    Map<String, WordProgress>? progress,
+  }) {
+    events = [];
+    vocabRepo = FakeVocabularyRepository(vocabularies: vocabs ?? const []);
+    progressRepo = FakeProgressRepository(progressByWord: progress ?? {});
+    speech = GatedSpeechRecognitionService(events);
+    mlKit = FakeMlKitLanguageDetectionService();
+    tts = RecordingTtsService(events);
+    return ProviderContainer(
+      overrides: [
+        authStateProvider.overrideWith((ref) => Stream.value('u1')),
+        vocabularyRepositoryProvider.overrideWithValue(vocabRepo),
+        progressRepositoryProvider.overrideWithValue(progressRepo),
+        nowProvider.overrideWithValue(() => _t0),
+        quizRandomProvider.overrideWithValue(math.Random(42)),
+        ttsServiceProvider.overrideWithValue(tts),
+        speechRecognitionServiceProvider.overrideWithValue(speech),
+        mlKitLanguageDetectionServiceProvider.overrideWithValue(mlKit),
+      ],
+    );
+  }
+
+  Future<PronunciationState> waitForStateOn(
+    ProviderContainer c, {
+    bool Function(PronunciationState)? predicate,
+  }) async {
+    final pred = predicate ?? (s) => s is! PronunciationLoading;
+    final deadline = DateTime.now().add(const Duration(seconds: 5));
+    while (DateTime.now().isBefore(deadline)) {
+      final state = c.read(pp).value;
+      if (state != null && pred(state)) return state;
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    fail('Chờ trạng thái quá lâu.');
+  }
+
+  Future<PronunciationState> initSession() async {
+    final sub = container.listen(pp, (_, _) {});
+    addTearDown(sub.close);
+    return waitForStateOn(container);
+  }
+
+  PronunciationActive activeOrFail(PronunciationState s) {
+    expect(s, isA<PronunciationActive>());
+    return s as PronunciationActive;
+  }
+
+  group('khởi tạo: Active / Empty', () {
+    test('có từ đã học → PronunciationActive, sắp theo pronunciationBestScore', () async {
+      container = makeContainer(
+        vocabs: [
+          v('w1', 'banana'),
+          v('w2', 'apple'),
+          v('w3', 'cat'),
+        ],
+        progress: {
+          'w1': p('w1', score: 80),
+          'w2': p('w2', score: 50),
+          'w3': p('w3', score: 60),
+        },
+      );
+      final s = activeOrFail(await initSession());
+      expect(s.words.map((e) => e.id).toList(), ['w2', 'w3', 'w1']);
+      expect(s.phase, PronunciationPhase.ready);
+      expect(s.current.id, 'w2');
+    });
+
+    test('chưa có từ đã học → PronunciationEmpty', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: const {},
+      );
+      final s = await initSession();
+      expect(s, isA<PronunciationEmpty>());
+    });
+  });
+
+  group('playSample', () {
+    test('phát từ hiện tại; bỏ qua khi đang listening', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      final notifier = container.read(pp.notifier);
+
+      notifier.playSample();
+      expect(tts.spoken, ['banana']);
+
+      speech.gate = Completer<SpeechRecognitionOutcome>();
+      unawaited(notifier.startListening());
+      await waitForStateOn(
+        container,
+        predicate: (s) =>
+            s is PronunciationActive && s.phase == PronunciationPhase.listening,
+      );
+      notifier.playSample();
+      expect(tts.spoken, ['banana']); // không phát mẫu trong lúc nghe
+
+      speech.gate!.complete(
+        const SpeechRecognitionOutcome.success(
+          recognizedWords: 'banana',
+          confidence: 0.9,
+          hasConfidenceRating: true,
+        ),
+      );
+      await waitForStateOn(
+        container,
+        predicate: (s) =>
+            s is PronunciationActive && s.phase == PronunciationPhase.result,
+      );
+    });
+  });
+
+  group('cổng confidence', () {
+    test('confidence thấp → retry(lowConfidence), ML Kit KHÔNG được gọi', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'banana',
+        confidence: 0.4,
+        hasConfidenceRating: true,
+      );
+
+      await container.read(pp.notifier).startListening();
+
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.phase, PronunciationPhase.retry);
+      expect(s.retryReason, RetryReason.lowConfidence);
+      expect(mlKit.calls, isEmpty);
+    });
+
+    test('confidence cao + en → result điểm 100 excellent', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'banana',
+        confidence: 0.9,
+        hasConfidenceRating: true,
+      );
+
+      await container.read(pp.notifier).startListening();
+
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.phase, PronunciationPhase.result);
+      expect(s.attempt!.score, 100);
+      expect(s.attempt!.tier, PronunciationTier.excellent);
+      expect(s.languageUndetermined, isFalse);
+      expect(mlKit.calls, ['banana']);
+    });
+
+    test('không rating (confidence null) → vẫn chấm', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'banana',
+        confidence: null,
+        hasConfidenceRating: false,
+      );
+
+      await container.read(pp.notifier).startListening();
+
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.phase, PronunciationPhase.result);
+      expect(s.attempt!.score, 100);
+    });
+  });
+
+  group('cổng ngôn ngữ ML Kit', () {
+    test('vi → retry(notEnglish)', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      mlKit.code = 'vi';
+
+      await container.read(pp.notifier).startListening();
+
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.phase, PronunciationPhase.retry);
+      expect(s.retryReason, RetryReason.notEnglish);
+    });
+
+    test('und → vẫn chấm, languageUndetermined=true', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      mlKit.code = 'und';
+
+      await container.read(pp.notifier).startListening();
+
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.phase, PronunciationPhase.result);
+      expect(s.languageUndetermined, isTrue);
+      expect(s.attempt, isNotNull);
+    });
+
+    test('ML Kit nhận chuỗi GỐC (chưa chuẩn hóa)', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'Banana!',
+        confidence: 0.9,
+        hasConfidenceRating: true,
+      );
+
+      await container.read(pp.notifier).startListening();
+
+      expect(mlKit.calls, ['Banana!']);
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.attempt!.recognizedText, 'banana');
+      expect(s.attempt!.score, 100);
+    });
+  });
+
+  group('outcome STT', () {
+    test('NoSpeech → retry(noSpeech)', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      speech.outcome = const NoSpeechOutcome();
+
+      await container.read(pp.notifier).startListening();
+
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.phase, PronunciationPhase.retry);
+      expect(s.retryReason, RetryReason.noSpeech);
+    });
+
+    test('PermissionDenied → speechProblem(permissionDenied)', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      speech.outcome = const PermissionDeniedOutcome();
+
+      await container.read(pp.notifier).startListening();
+
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.phase, PronunciationPhase.speechProblem);
+      expect(s.speechProblemType, SpeechProblemType.permissionDenied);
+    });
+
+    test('Unavailable → speechProblem(unavailable)', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      speech.outcome = const UnavailableOutcome();
+
+      await container.read(pp.notifier).startListening();
+
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.speechProblemType, SpeechProblemType.unavailable);
+    });
+
+    test('LocaleUnavailable → speechProblem(localeUnavailable)', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      speech.outcome = const LocaleUnavailableOutcome();
+
+      await container.read(pp.notifier).startListening();
+
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.speechProblemType, SpeechProblemType.localeUnavailable);
+    });
+
+    test('Failure(message) → speechProblem(failure, message)', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      speech.outcome = const SpeechRecognitionOutcome.failure('error_network');
+
+      await container.read(pp.notifier).startListening();
+
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.speechProblemType, SpeechProblemType.failure);
+      expect(s.speechProblemMessage, 'error_network');
+    });
+  });
+
+  group('hủy lượt nghe & chống đúp', () {
+    test('cancelListening khi đang nghe → về ready; lượt mới không bị coi là đã hủy', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      final notifier = container.read(pp.notifier);
+
+      speech.gate = Completer<SpeechRecognitionOutcome>();
+      unawaited(notifier.startListening());
+      await waitForStateOn(
+        container,
+        predicate: (s) =>
+            s is PronunciationActive && s.phase == PronunciationPhase.listening,
+      );
+
+      await notifier.cancelListening();
+      expect(speech.cancelCalls, 1);
+
+      speech.gate!.complete(
+        const SpeechRecognitionOutcome.success(
+          recognizedWords: 'banana',
+          confidence: 0.9,
+          hasConfidenceRating: true,
+        ),
+      );
+      await waitForStateOn(
+        container,
+        predicate: (s) =>
+            s is PronunciationActive && s.phase == PronunciationPhase.ready,
+      );
+      var s = activeOrFail(container.read(pp).value!);
+      expect(s.attempt, isNull);
+      expect(s.retryReason, isNull);
+      expect(s.languageUndetermined, isFalse);
+
+      // Bấm nghe lại: lượt mới KHÔNG bị coi là đã hủy.
+      speech.gate = Completer<SpeechRecognitionOutcome>();
+      unawaited(notifier.startListening());
+      await waitForStateOn(
+        container,
+        predicate: (s) =>
+            s is PronunciationActive && s.phase == PronunciationPhase.listening,
+      );
+      speech.gate!.complete(
+        const SpeechRecognitionOutcome.success(
+          recognizedWords: 'banana',
+          confidence: 0.9,
+          hasConfidenceRating: true,
+        ),
+      );
+      await waitForStateOn(
+        container,
+        predicate: (s) =>
+            s is PronunciationActive && s.phase == PronunciationPhase.result,
+      );
+      s = activeOrFail(container.read(pp).value!);
+      expect(s.attempt!.score, 100);
+    });
+
+    test('startListening hai lần liên tiếp → listenOnce chỉ được gọi một lần', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      final notifier = container.read(pp.notifier);
+
+      speech.gate = Completer<SpeechRecognitionOutcome>();
+      unawaited(notifier.startListening());
+      unawaited(notifier.startListening());
+      await waitForStateOn(
+        container,
+        predicate: (s) =>
+            s is PronunciationActive && s.phase == PronunciationPhase.listening,
+      );
+
+      expect(speech.listenOnceCalls, 1);
+
+      speech.gate!.complete(
+        const SpeechRecognitionOutcome.success(
+          recognizedWords: 'banana',
+          confidence: 0.9,
+          hasConfidenceRating: true,
+        ),
+      );
+    });
+
+    test('tts.stop() được gọi trước listenOnce', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+
+      await container.read(pp.notifier).startListening();
+
+      expect(
+        events.indexOf('tts.stop'),
+        lessThan(events.indexOf('speech.listen')),
+      );
+      expect(tts.stopCalls, 1);
+    });
+  });
+
+  group('next / retry', () {
+    test('retry() từ retry → về ready', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      speech.outcome = const NoSpeechOutcome();
+      await container.read(pp.notifier).startListening();
+      expect(
+        activeOrFail(container.read(pp).value!).phase,
+        PronunciationPhase.retry,
+      );
+
+      container.read(pp.notifier).retry();
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.phase, PronunciationPhase.ready);
+      expect(s.retryReason, isNull);
+    });
+
+    test('next() không có tác dụng khi chưa ở pha result', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+
+      container.read(pp.notifier).next();
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.index, 0);
+      expect(s.phase, PronunciationPhase.ready);
+    });
+
+    test('sau kết quả: next() → từ kế tiếp; hết danh sách → Completed', () async {
+      container = makeContainer(
+        vocabs: [
+          v('w1', 'banana'),
+          v('w2', 'apple'),
+        ],
+        progress: {
+          'w1': p('w1', score: 50),
+          'w2': p('w2', score: 60),
+        },
+      );
+      await initSession();
+      final notifier = container.read(pp.notifier);
+
+      await notifier.startListening();
+      var s = activeOrFail(container.read(pp).value!);
+      expect(s.phase, PronunciationPhase.result);
+      expect(s.current.id, 'w1');
+
+      notifier.next();
+      s = activeOrFail(container.read(pp).value!);
+      expect(s.index, 1);
+      expect(s.current.id, 'w2');
+      expect(s.phase, PronunciationPhase.ready);
+
+      await notifier.startListening();
+      s = activeOrFail(container.read(pp).value!);
+      expect(s.phase, PronunciationPhase.result);
+      expect(s.current.id, 'w2');
+
+      notifier.next();
+      expect(container.read(pp).value, isA<PronunciationCompleted>());
+    });
+  });
+}
