@@ -12,9 +12,13 @@ import 'package:vocaboost_app/features/pronunciation/domain/speech_recognition_s
 /// [LanguageDetectionService], nên fake này **implements đúng lớp cụ thể** để
 /// khớp `overrideWithValue`.
 class FakeMlKitLanguageDetectionService implements MlKitLanguageDetectionService {
-  FakeMlKitLanguageDetectionService({this.code = 'en'});
+  FakeMlKitLanguageDetectionService({this.code = 'en', this.gate});
 
   String code;
+
+  /// Cổng chờ (Completer) tùy chọn — mặc định null KHÔNG đổi hành vi; dùng để
+  /// giữ pha evaluating trong test màn hình (P9-3b).
+  Completer<String>? gate;
   Future<String> Function(String text)? onDetect;
 
   final List<String> calls = [];
@@ -23,6 +27,8 @@ class FakeMlKitLanguageDetectionService implements MlKitLanguageDetectionService
   @override
   Future<String> detectLanguageCode(String text) async {
     calls.add(text);
+    final g = gate;
+    if (g != null) return g.future;
     final handler = onDetect;
     if (handler != null) return handler(text);
     return code;

@@ -38,7 +38,7 @@ abstract final class PronunciationConstants {
   ///
   /// Định dạng `en_US` (Android trả `en_US`, iOS có thể dùng `en-US` — hàm so
   /// khớp dung thứ containsLocale trong SpeechToTextService xử lý cả hai).
-  /// KHÔNG bao giờ tự rơi về locale mặc định của máy kh engine thiếu en_US →
+  /// KHÔNG bao giờ tự rơi về locale mặc định của máy khi engine thiếu en_US →
   /// LocaleUnavailable.
   static const String speechLocaleId = 'en_US';
 

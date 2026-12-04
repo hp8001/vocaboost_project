@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -32,5 +33,29 @@ void main() {
     await settle(tester);
 
     expect(router.state.matchedLocation, '/review');
+  });
+
+  testWidgets('Home: bấm Luyện phát âm (khu tạm) → /pronunciation', (tester) async {
+    final router = GoRouter(
+      initialLocation: '/home',
+      routes: [
+        GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+        GoRoute(
+          path: '/pronunciation',
+          builder: (_, _) => const Scaffold(body: Center(child: Text('PRONUNCIATION'))),
+        ),
+      ],
+    );
+
+    await pumpHome(tester, router: router, progress: FakeProgressRepository());
+
+    expect(inTempTools('Luyện phát âm'), findsOneWidget);
+    await tester.ensureVisible(inTempTools('Luyện phát âm'));
+    await tester.pumpAndSettle();
+    await tester.tap(inTempTools('Luyện phát âm'));
+    await settle(tester);
+    await settle(tester);
+
+    expect(router.state.matchedLocation, '/pronunciation');
   });
 }
