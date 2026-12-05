@@ -9,6 +9,7 @@ import 'core/dev/firebase_smoke_test.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/clock.dart';
+import 'core/utils/orientation_lock.dart';
 import 'core/widgets/text_scale_clamp.dart';
 import 'features/auth/presentation/providers/auth_providers.dart';
 import 'features/gamification/data/firestore_study_session_sink.dart';
@@ -19,6 +20,7 @@ import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await lockPortraitOrientation();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runFirebaseSmokeTest();
   final prefs = await SharedPreferences.getInstance();
