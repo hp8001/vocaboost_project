@@ -34,8 +34,13 @@ sealed class SpeechRecognitionOutcome {
   const factory SpeechRecognitionOutcome.permissionDenied() =
       PermissionDeniedOutcome;
 
-  /// Dịch vụ nhận dạng giọng nói không khả dụng trên thiết bị.
-  const factory SpeechRecognitionOutcome.unavailable() = UnavailableOutcome;
+  /// Dịch vụ nhận dạng giọng nói không khả dụng trên thiết bị (không cài,
+  /// không phản hồi, hoặc hết thời gian chờ).
+  ///
+  /// [detail] là mô tả kỹ thuật (bước nào hết giờ / không phản hồi) — chỉ dùng
+  /// cho log/màn hình DEBUG, không hiển thị cho người dùng bản release.
+  const factory SpeechRecognitionOutcome.unavailable({String? detail}) =
+      UnavailableOutcome;
 
   /// Engine không có locale tiếng Anh Mỹ (en_US) — tuyệt đối không tự rơi về
   /// locale mặc định của máy.
@@ -80,7 +85,17 @@ final class PermissionDeniedOutcome extends SpeechRecognitionOutcome {
 }
 
 final class UnavailableOutcome extends SpeechRecognitionOutcome {
-  const UnavailableOutcome();
+  const UnavailableOutcome({this.detail});
+
+  final String? detail;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UnavailableOutcome && other.detail == detail;
+
+  @override
+  int get hashCode => detail.hashCode;
 }
 
 final class LocaleUnavailableOutcome extends SpeechRecognitionOutcome {

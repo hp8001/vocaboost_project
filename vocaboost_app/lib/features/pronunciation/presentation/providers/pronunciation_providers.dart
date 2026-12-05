@@ -258,8 +258,8 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
           _retry(s, RetryReason.noSpeech);
         case PermissionDeniedOutcome():
           _speechProblem(s, SpeechProblemType.permissionDenied);
-        case UnavailableOutcome():
-          _speechProblem(s, SpeechProblemType.unavailable);
+        case UnavailableOutcome(:final detail):
+          _speechProblem(s, SpeechProblemType.unavailable, message: detail);
         case LocaleUnavailableOutcome():
           _speechProblem(s, SpeechProblemType.localeUnavailable);
         case FailureOutcome(:final message):

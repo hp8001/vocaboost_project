@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -180,6 +181,7 @@ class _PronunciationScreenState extends ConsumerState<PronunciationScreen>
                   key: const Key('pronunciation-speechproblem'),
                   buttonKey: const Key('pronunciationMicSpeechProblem'),
                   message: _speechProblemMessage(active.speechProblemType!),
+                  detail: kDebugMode ? active.speechProblemMessage : null,
                   onStart: _startListening,
                 ),
             },
@@ -654,9 +656,11 @@ class _RetryProblemView extends StatelessWidget {
     required this.message,
     required this.buttonKey,
     required this.onStart,
+    this.detail,
   });
 
   final String message;
+  final String? detail;
   final Key buttonKey;
   final VoidCallback onStart;
 
@@ -684,6 +688,17 @@ class _RetryProblemView extends StatelessWidget {
             ],
           ),
         ),
+        if (detail != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Chi tiết kỹ thuật: $detail',
+            key: const Key('pronunciation-speechproblem-detail'),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
         const SizedBox(height: 32),
         Center(child: _MicButton(key: buttonKey, onTap: onStart)),
         const SizedBox(height: 12),
@@ -789,7 +804,7 @@ String _speechProblemMessage(SpeechProblemType type) => switch (type) {
       SpeechProblemType.permissionDenied =>
         'Cần quyền micro để chấm phát âm. Hãy bật quyền micro cho VocaBoost (và cho ứng dụng Google) trong Cài đặt, rồi thử lại.',
       SpeechProblemType.unavailable =>
-        'Thiết bị này chưa có dịch vụ nhận dạng giọng nói. Hãy cài hoặc bật dịch vụ giọng nói của Google rồi thử lại.',
+        'Dịch vụ nhận dạng giọng nói của thiết bị không phản hồi hoặc chưa được cài. Hãy kiểm tra dịch vụ giọng nói của Google (đã cài, đã bật, đã cấp quyền micro) rồi thử lại.',
       SpeechProblemType.localeUnavailable =>
         'Thiết bị chưa hỗ trợ nhận dạng tiếng Anh (en-US). Hãy cài gói ngôn ngữ tiếng Anh cho nhận dạng giọng nói rồi thử lại.',
       SpeechProblemType.failure =>

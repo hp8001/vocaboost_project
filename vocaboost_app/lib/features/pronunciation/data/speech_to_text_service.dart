@@ -76,6 +76,67 @@ bool containsLocale(Iterable<String> localeIds, String target) {
   return false;
 }
 
+/// Engine STT nội bộ (interface mỏng) — bọc plugin `speech_to_text` 7.5.0.
+///
+/// Tách interface để [SpeechToTextService] test được với fake engine mà không
+/// cần chạm MethodChannel của plugin (P9-3c). Signature bám đúng source plugin
+/// 7.5.0: initialize/hasPermission/locales/listen/cancel.
+abstract interface class SttEngine {
+  /// Khởi tạo dịch vụ (có thể hiện hộp xin quyền micro). Trả true nếu sẵn sàng.
+  Future<bool> initialize({
+    required void Function(SpeechRecognitionError error) onError,
+    required void Function(String status) onStatus,
+  });
+
+  /// Đã cấp quyền micro chưa (không hiện hộp thoại).
+  Future<bool> get hasPermission;
+
+  /// Danh sách locale engine hỗ trợ.
+  Future<List<LocaleName>> locales();
+
+  /// Bắt đầu một lượt nghe. Kết quả đến qua [onResult]; lỗi/trạng thái qua
+  /// các listener đã đăng ký lúc [initialize].
+  Future<void> listen({
+    required void Function(SpeechRecognitionResult result) onResult,
+    required SpeechListenOptions listenOptions,
+  });
+
+  /// Hủy lượt nghe hiện tại (nếu có).
+  Future<void> cancel();
+}
+
+/// Bộ chuyển cho plugin thật `speech_to_text`.
+class SpeechToTextEngine implements SttEngine {
+  SpeechToTextEngine({SpeechToText? speech})
+      : _speech = speech ?? SpeechToText();
+
+  final SpeechToText _speech;
+
+  @override
+  Future<bool> initialize({
+    required void Function(SpeechRecognitionError error) onError,
+    required void Function(String status) onStatus,
+  }) =>
+      _speech.initialize(onError: onError, onStatus: onStatus);
+
+  @override
+  Future<bool> get hasPermission => _speech.hasPermission;
+
+  @override
+  Future<List<LocaleName>> locales() => _speech.locales();
+
+  @override
+  Future<void> listen({
+    required void Function(SpeechRecognitionResult result) onResult,
+    required SpeechListenOptions listenOptions,
+  }) async {
+    await _speech.listen(onResult: onResult, listenOptions: listenOptions);
+  }
+
+  @override
+  Future<void> cancel() => _speech.cancel();
+}
+
 /// Cài đặt [SpeechRecognitionService] dùng plugin `speech_to_text` (7.5.0).
 ///
 /// Tất cả lời gọi tới platform channel đều bọc try/catch để không crash app khi
@@ -83,13 +144,18 @@ bool containsLocale(Iterable<String> localeIds, String target) {
 /// engine không có en_US → [SpeechRecognitionOutcome.localeUnavailable], KHÔNG
 /// tự rơi về locale mặc định của máy.
 class SpeechToTextService implements SpeechRecognitionService {
-  SpeechToTextService({SpeechToText? speech})
-      : _speech = speech ?? SpeechToText();
+  SpeechToTextService({SttEngine? engine})
+      : _engine = engine ?? SpeechToTextEngine();
 
-  final SpeechToText _speech;
+  final SttEngine _engine;
 
   bool _initialized = false;
   bool _available = false;
+
+  /// Future của lời gọi `initialize` đang chờ (nếu có). Dùng lại để KHÔNG gọi
+  /// `initialize` nhiều lần song song khi nó chưa trả về; kết quả đến muộn của
+  /// lần đã hết giờ không được ghi đè trạng thái của lượt mới.
+  Future<bool>? _initializeFuture;
 
   /// Completer của lượt nghe đang chờ (null khi không có lượt nào).
   Completer<SpeechRecognitionOutcome>? _pending;
@@ -103,6 +169,7 @@ class SpeechToTextService implements SpeechRecognitionService {
   int _activeSessionId = 0;
 
   Timer? _defensiveTimer;
+  Timer? _noResponseTimer;
 
   @override
   Future<SpeechRecognitionOutcome> listenOnce() async {
@@ -112,91 +179,108 @@ class SpeechToTextService implements SpeechRecognitionService {
       );
     }
 
-    final readiness = await _ensureReady();
-    if (readiness != null) return readiness;
-
+    // Tạo lượt NGAY đầu hàm (trước _ensureReady) để cancel()/dispose() luôn
+    // hoàn tất được lượt ở MỌI thời điểm (kể cả khi kẹt ở initialize).
     final sessionId = ++_sessionId;
     _activeSessionId = sessionId;
     final completer = Completer<SpeechRecognitionOutcome>();
     _pending = completer;
 
     try {
-      await _speech.listen(
-        onResult: (result) => _handleResult(sessionId, result),
-        listenOptions: SpeechListenOptions(
-          partialResults: false,
-          cancelOnError: true,
-          listenMode: ListenMode.confirmation,
-          pauseFor: PronunciationConstants.maxSilenceDuration,
-          listenFor: PronunciationConstants.maxListeningDuration,
-          localeId: PronunciationConstants.speechLocaleId,
-        ),
-      );
+      final readiness = await _ensureReady();
+      if (readiness != null) {
+        _complete(sessionId, readiness);
+      } else if (_isActive(sessionId, completer)) {
+        // Lượt vẫn còn hiệu lực → bắt đầu nghe; nếu đã bị hủy trong lúc
+        // chờ sẵn sàng thì không gọi listen.
+        await _startListening(sessionId, completer);
+      }
     } catch (e) {
       _complete(sessionId, _mapListenException(e));
     }
-
-    // Timer phòng vệ: không treo Future nếu plugin không bao giờ gọi lại.
-    // Thời lượng lấy từ PronunciationConstants (không số ma thuật).
-    // Chỉ tạo timer khi lượt CHƯA hoàn tất (nếu plugin đã gọi callback đồng
-    // bộ ngay trong listen() thì không cần).
-    if (_pending != null && !_pending!.isCompleted) {
-      _defensiveTimer = Timer(
-        PronunciationConstants.maxListeningDuration +
-            PronunciationConstants.sttDefensiveTimeoutBuffer,
-        () => _complete(
-          sessionId,
-          const SpeechRecognitionOutcome.failure(
-            'Hết thời gian chờ kết quả nhận dạng giọng nói.',
-          ),
-        ),
-      );
-    }
-
     return completer.future;
   }
 
   Future<SpeechRecognitionOutcome?> _ensureReady() async {
     try {
       if (!_initialized) {
-        // initialize() tự xin quyền micro nếu chưa được cấp.
-        _available = await _speech.initialize(
-          onError: _onError,
-          onStatus: _onStatus,
-        );
-        // Chỉ ghi nhận đã khởi tạo khi thành công. Nếu thất bại, lượt
-        // listenOnce sau sẽ thử initialize lại (người dùng cấp quyền micro
-        // trong Cài đặt rồi quay lại vẫn dùng được).
-        if (_available) {
-          _initialized = true;
+        _logStep('initialize', 'start');
+        try {
+          // Dùng lại Future đang chờ nếu có — tránh initialize song song; kết
+          // quả đến muộn của lần đã hết giờ không ghi đè trạng thái lượt mới.
+          _initializeFuture ??= _engine.initialize(
+            onError: _onError,
+            onStatus: _onStatus,
+          );
+          _available = await _initializeFuture!
+              .timeout(PronunciationConstants.sttInitializeTimeout);
+          _initializeFuture = null;
+          _logStep('initialize', _available ? 'ok' : 'false');
+          if (_available) {
+            _initialized = true;
+          }
+        } on TimeoutException {
+          _logStep('initialize', 'timeout');
+          // GIỮ _initializeFuture (đang chờ) — lượt sau dùng lại, không gọi
+          // initialize thêm một lần song song.
+          return SpeechRecognitionOutcome.unavailable(
+            detail:
+                'initialize hết thời gian sau ${PronunciationConstants.sttInitializeTimeout.inSeconds}s',
+          );
         }
       }
       if (!_available) {
-        final hasPerm = await _speech.hasPermission;
+        _logStep('hasPermission', 'start');
+        late bool hasPerm;
+        try {
+          hasPerm = await _engine.hasPermission
+              .timeout(PronunciationConstants.sttQueryTimeout);
+        } on TimeoutException {
+          _logStep('hasPermission', 'timeout');
+          return SpeechRecognitionOutcome.unavailable(
+            detail:
+                'hasPermission hết thời gian sau ${PronunciationConstants.sttQueryTimeout.inSeconds}s',
+          );
+        } catch (e) {
+          return SpeechRecognitionOutcome.failure(
+            'Kiểm tra quyền micro thất bại: $e',
+          );
+        }
+        _logStep('hasPermission', hasPerm ? 'true' : 'false');
         return hasPerm
-            ? const SpeechRecognitionOutcome.unavailable()
+            ? const SpeechRecognitionOutcome.unavailable(
+                detail: 'initialize trả false nhưng đã cấp quyền micro',
+              )
             : const SpeechRecognitionOutcome.permissionDenied();
       }
     } catch (e) {
+      _initializeFuture = null;
       return SpeechRecognitionOutcome.failure('Khởi tạo STT thất bại: $e');
     }
 
+    // locales: hết giờ hoặc lỗi → BỎ QUA kiểm tra locale trước, vẫn nghe en_US
+    // (engine không hỗ trợ sẽ trả error_language_not_supported/unavailable →
+    // đã ánh xạ LocaleUnavailable).
+    _logStep('locales', 'start');
     try {
-      final locales = await _speech.locales();
+      final locales = await _engine.locales()
+          .timeout(PronunciationConstants.sttQueryTimeout);
+      _logStep('locales', 'ok(${locales.length})');
       final ids = [for (final locale in locales) locale.localeId];
       if (!containsLocale(ids, PronunciationConstants.speechLocaleId)) {
         return const SpeechRecognitionOutcome.localeUnavailable();
       }
+    } on TimeoutException {
+      _logStep('locales', 'timeout — bỏ qua kiểm tra locale, vẫn nghe en_US');
     } catch (e) {
-      return SpeechRecognitionOutcome.failure(
-        'Không đọc được danh sách locale STT: $e',
-      );
+      _logStep('locales', 'error — bỏ qua kiểm tra locale, vẫn nghe en_US ($e)');
     }
 
     return null;
   }
 
   void _handleResult(int sessionId, SpeechRecognitionResult result) {
+    if (sessionId != _sessionId) return;
     if (kDebugMode) {
       debugPrint(
         'SpeechToText.onResult: final=${result.finalResult} '
@@ -204,6 +288,7 @@ class SpeechToTextService implements SpeechRecognitionService {
         '@ ${DateTime.now().toIso8601String()}',
       );
     }
+    _logNoResponseCanceledByEventIfActive();
     // partialResults=false → chỉ nhận kết quả final; chặn partial/trung gian.
     if (!result.finalResult) return;
     _complete(
@@ -217,25 +302,93 @@ class SpeechToTextService implements SpeechRecognitionService {
   }
 
   void _onError(SpeechRecognitionError error) {
+    if (_pending == null) return;
     if (kDebugMode) {
       debugPrint(
         'SpeechToText.onError: code="${error.errorMsg}" '
         '@ ${DateTime.now().toIso8601String()}',
       );
     }
+    _logNoResponseCanceledByEventIfActive();
     _complete(_activeSessionId, mapSpeechErrorToOutcome(error.errorMsg));
   }
 
   void _onStatus(String status) {
+    if (_pending == null) return;
     if (kDebugMode) {
       debugPrint(
         'SpeechToText.onStatus: "$status" @ ${DateTime.now().toIso8601String()}',
       );
     }
+    _logNoResponseCanceledByEventIfActive();
     // 'done' mà vẫn chưa có kết quả → không nghe thấy lời nói.
     if (status == 'done') {
       _complete(_activeSessionId, const SpeechRecognitionOutcome.noSpeech());
     }
+  }
+
+  Future<void> _startListening(
+    int sessionId,
+    Completer<SpeechRecognitionOutcome> completer,
+  ) async {
+    // Timer phòng vệ tổng: tính từ lúc BẮT ĐẦU gọi listen.
+    _defensiveTimer = Timer(
+      PronunciationConstants.maxListeningDuration +
+          PronunciationConstants.sttDefensiveTimeoutBuffer,
+      () {
+        if (!_isActive(sessionId, completer)) return;
+        _complete(
+          sessionId,
+          const SpeechRecognitionOutcome.failure(
+            'Hết thời gian chờ kết quả nhận dạng giọng nói.',
+          ),
+        );
+      },
+    );
+
+    _logStep('listen', 'start');
+    try {
+      await _engine.listen(
+        onResult: (result) => _handleResult(sessionId, result),
+        listenOptions: SpeechListenOptions(
+          partialResults: false,
+          cancelOnError: true,
+          listenMode: ListenMode.confirmation,
+          pauseFor: PronunciationConstants.maxSilenceDuration,
+          listenFor: PronunciationConstants.maxListeningDuration,
+          localeId: PronunciationConstants.speechLocaleId,
+        ),
+      ).timeout(PronunciationConstants.sttStartTimeout);
+      _logStep('listen', 'ok');
+    } on TimeoutException {
+      _logStep('listen', 'timeout');
+      await _cancelPluginQuietly();
+      _complete(
+        sessionId,
+        SpeechRecognitionOutcome.unavailable(
+          detail:
+              'listen không trả về sau ${PronunciationConstants.sttStartTimeout.inSeconds}s',
+        ),
+      );
+      return;
+    } catch (e) {
+      _complete(sessionId, _mapListenException(e));
+      return;
+    }
+
+    if (!_isActive(sessionId, completer)) return;
+
+    // Sau khi listen trả về: chờ sự kiện đầu tiên (onStatus/onResult/onError).
+    _noResponseTimer = Timer(PronunciationConstants.sttNoResponseTimeout, () {
+      if (!_isActive(sessionId, completer)) return;
+      unawaited(_cancelPluginQuietly());
+      _complete(
+        sessionId,
+        const SpeechRecognitionOutcome.unavailable(
+          detail: 'không có sự kiện nào từ plugin sau khi listen bắt đầu',
+        ),
+      );
+    });
   }
 
   void _complete(int sessionId, SpeechRecognitionOutcome outcome) {
@@ -245,9 +398,17 @@ class SpeechToTextService implements SpeechRecognitionService {
     _activeSessionId = 0;
     _defensiveTimer?.cancel();
     _defensiveTimer = null;
+    _noResponseTimer?.cancel();
+    _noResponseTimer = null;
     // Completer chỉ được hoàn tất MỘT lần.
     if (!completer!.isCompleted) completer.complete(outcome);
   }
+
+  bool _isActive(
+    int sessionId,
+    Completer<SpeechRecognitionOutcome> completer,
+  ) =>
+      identical(_pending, completer) && !completer.isCompleted;
 
   SpeechRecognitionOutcome _mapListenException(Object error) {
     String message;
@@ -261,29 +422,67 @@ class SpeechToTextService implements SpeechRecognitionService {
     return SpeechRecognitionOutcome.failure(message);
   }
 
+  /// Gọi plugin cancel nhưng không chờ quá [PronunciationConstants.sttCancelTimeout]
+  /// và nuốt mọi lỗi — để không giữ lượt/native treo.
+  Future<void> _cancelPluginQuietly() async {
+    _defensiveTimer?.cancel();
+    _defensiveTimer = null;
+    _noResponseTimer?.cancel();
+    _noResponseTimer = null;
+    _logStep('cancel', 'start');
+    try {
+      await _engine.cancel().timeout(PronunciationConstants.sttCancelTimeout);
+      _logStep('cancel', 'ok');
+    } on TimeoutException {
+      _logStep('cancel', 'timeout (nuốt lỗi)');
+    } catch (e) {
+      _logStep('cancel', 'error (nuốt lỗi): $e');
+    }
+  }
+
+  void _logStep(String step, String event) {
+    if (!kDebugMode) return;
+    debugPrint(
+      'SpeechToText.step: $step $event @ ${DateTime.now().toIso8601String()}',
+    );
+  }
+
+  /// Hủy timer "không phản hồi" khi nhận được BẤT KỲ sự kiện nào của lượt.
+  void _logNoResponseCanceledByEventIfActive() {
+    final timer = _noResponseTimer;
+    if (timer == null || !timer.isActive) return;
+    timer.cancel();
+    _noResponseTimer = null;
+    _logStep('noResponse', 'canceledByEvent');
+  }
+
   @override
   Future<void> cancel() async {
-    try {
-      await _speech.cancel();
-    } catch (e) {
-      if (kDebugMode) debugPrint('SpeechToTextService.cancel: $e');
+    // Hoàn tất lượt đang chờ NGAY (không phụ thuộc plugin) — hủy luôn có
+    // hiệu lực ngay dù plugin treo.
+    final sessionId = _activeSessionId;
+    final completer = _pending;
+    if (completer != null && !completer.isCompleted) {
+      _complete(sessionId, const SpeechRecognitionOutcome.noSpeech());
     }
-    _complete(_activeSessionId, const SpeechRecognitionOutcome.noSpeech());
+    await _cancelPluginQuietly();
   }
 
   @override
   Future<void> dispose() async {
     _defensiveTimer?.cancel();
     _defensiveTimer = null;
-    try {
-      await _speech.cancel();
-    } catch (e) {
-      if (kDebugMode) debugPrint('SpeechToTextService.dispose: $e');
+    _noResponseTimer?.cancel();
+    _noResponseTimer = null;
+    final sessionId = _activeSessionId;
+    final completer = _pending;
+    if (completer != null && !completer.isCompleted) {
+      _complete(
+        sessionId,
+        const SpeechRecognitionOutcome.failure('Dịch vụ nhận dạng đã bị hủy.'),
+      );
     }
-    _complete(
-      _activeSessionId,
-      const SpeechRecognitionOutcome.failure('Dịch vụ nhận dạng đã bị hủy.'),
-    );
+    await _cancelPluginQuietly();
   }
 }
 

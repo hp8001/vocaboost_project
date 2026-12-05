@@ -340,6 +340,21 @@ void main() {
       expect(s.speechProblemType, SpeechProblemType.unavailable);
     });
 
+    test('Unavailable(detail) → speechProblem(unavailable) với speechProblemMessage = detail', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      speech.outcome = const UnavailableOutcome(detail: 'listen timeout');
+
+      await container.read(pp.notifier).startListening();
+
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.speechProblemType, SpeechProblemType.unavailable);
+      expect(s.speechProblemMessage, 'listen timeout');
+    });
+
     test('LocaleUnavailable → speechProblem(localeUnavailable)', () async {
       container = makeContainer(
         vocabs: [v('w1', 'banana')],

@@ -556,7 +556,7 @@ void main() {
       ),
       (
         SpeechProblemType.unavailable,
-        'Thiết bị này chưa có dịch vụ nhận dạng giọng nói. Hãy cài hoặc bật dịch vụ giọng nói của Google rồi thử lại.',
+        'Dịch vụ nhận dạng giọng nói của thiết bị không phản hồi hoặc chưa được cài. Hãy kiểm tra dịch vụ giọng nói của Google (đã cài, đã bật, đã cấp quyền micro) rồi thử lại.',
       ),
       (
         SpeechProblemType.localeUnavailable,
@@ -591,6 +591,26 @@ void main() {
         expect(find.text(expected), findsOneWidget);
       });
     }
+
+    testWidgets('unavailable kèm detail → hiện dòng Chi tiết kỹ thuật (debug)', (tester) async {
+      final speech = GatedSpeechRecognitionService(<String>[]);
+      speech.outcome = const UnavailableOutcome(detail: 'listen timeout');
+      await pumpPronunciation(
+        tester,
+        vocabs: [_v('w1', 'mother')],
+        progress: {'w1': _p('w1')},
+        speech: speech,
+      );
+
+      await tester.tap(find.byKey(const Key('pronunciationMicReady')));
+      await _pumpUntil(tester, find.byKey(const Key('pronunciation-speechproblem')));
+
+      expect(
+        find.byKey(const Key('pronunciation-speechproblem-detail')),
+        findsOneWidget,
+      );
+      expect(find.text('Chi tiết kỹ thuật: listen timeout'), findsOneWidget);
+    });
   });
 
   group('completed', () {

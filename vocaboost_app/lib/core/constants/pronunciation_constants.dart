@@ -53,6 +53,25 @@ abstract final class PronunciationConstants {
   /// (timer = maxListeningDuration + độ trễ này). Không rải số ma thuật.
   static const Duration sttDefensiveTimeoutBuffer = Duration(seconds: 5);
 
+  /// Timeout cho `SpeechToText.initialize` (có thể hiện hộp xin quyền micro).
+  /// Khởi điểm — tinh chỉnh khi thử máy.
+  static const Duration sttInitializeTimeout = Duration(seconds: 20);
+
+  /// Timeout cho `hasPermission` / `locales`. Khởi điểm — tinh chỉnh khi thử máy.
+  static const Duration sttQueryTimeout = Duration(seconds: 5);
+
+  /// Timeout cho lời gọi `listen()` phải trả về. Khởi điểm — tinh chỉnh khi thử máy.
+  static const Duration sttStartTimeout = Duration(seconds: 5);
+
+  /// Sau khi `listen()` trả về mà KHÔNG có bất kỳ sự kiện nào
+  /// (onStatus/onResult/onError) — coi như dịch vụ không phản hồi.
+  /// Khởi điểm — tinh chỉnh khi thử máy.
+  static const Duration sttNoResponseTimeout = Duration(seconds: 6);
+
+  /// Timeout cho lời gọi plugin `cancel()` — không chờ quá mức này (hủy luôn
+  /// có hiệu lực ngay). Khởi điểm — tinh chỉnh khi thử máy.
+  static const Duration sttCancelTimeout = Duration(seconds: 2);
+
   // ── ML Kit Language ID (google_mlkit_language_id 1.0.3) ──
   /// Ngưỡng confidence của LanguageIdentifier.
   ///
