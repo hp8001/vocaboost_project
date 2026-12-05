@@ -93,6 +93,20 @@ class FakeSttEngine implements SttEngine {
   }
 }
 
+/// Đồng hồ giả để test MỌI mốc thời gian của SpeechToTextService (P9-3d):
+/// test tiến đồng hồ giả cùng lúc với tester.pump(Duration).
+class _FakeClock {
+  _FakeClock([DateTime? start])
+      : _value = start ?? DateTime.utc(2026, 12, 4, 8, 0);
+
+  DateTime _value;
+  DateTime get now => _value;
+  void advance(Duration d) => _value = _value.add(d);
+}
+
+SpeechToTextService _serviceWithClock(SttEngine engine, _FakeClock clock) =>
+    SpeechToTextService(engine: engine, now: () => clock.now);
+
 void main() {
   group('mapSpeechResultToOutcome', () {
     test('có chữ + confidence cao → Success giữ nguyên words/confidence/rating',
@@ -266,6 +280,7 @@ void main() {
       expect(engine.listenCalls, 1);
       expect(engine.lastListenOptions!.localeId, 'en_US');
 
+      engine.onStatusHandler!('listening');
       engine.onResultHandler!(
         stt.SpeechRecognitionResult.init(
           [stt.SpeechRecognitionWords('hello', null, 0.95)],
@@ -381,6 +396,7 @@ void main() {
 
       engine.initializeGate!.complete(true);
       await tester.pump();
+      engine.onStatusHandler!('listening');
       engine.onResultHandler!(
         stt.SpeechRecognitionResult.init(
           [stt.SpeechRecognitionWords('hello', null, 0.95)],
@@ -431,4 +447,299 @@ void main() {
     });
   });
 
+  group('P9-3d — xử lý kết quả/sự kiện theo lượt (engine giả + đồng hồ giả)', () {
+    stt.SpeechRecognitionResult finalResult(String words) =>
+        stt.SpeechRecognitionResult.init(
+          [stt.SpeechRecognitionWords(words, null, 0.9)],
+          stt.ResultType.finalResult,
+        );
+    stt.SpeechRecognitionResult partialResult(String words) =>
+        stt.SpeechRecognitionResult.init(
+          [stt.SpeechRecognitionWords(words, null, 0.8)],
+          stt.ResultType.partial,
+        );
+
+    testWidgets('(1) listening→notListening→done (2s) rồi final=false, final=true → Success', (tester) async {
+      final clock = _FakeClock();
+      final engine = FakeSttEngine();
+      final service = _serviceWithClock(engine, clock);
+      SpeechRecognitionOutcome? outcome;
+      unawaited(service.listenOnce().then((o) => outcome = o));
+      await tester.pump();
+
+      engine.onStatusHandler!('listening');
+      clock.advance(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 2));
+      engine.onStatusHandler!('notListening');
+      engine.onStatusHandler!('done');
+      expect(outcome, isNull);
+
+      clock.advance(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      engine.onResultHandler!(partialResult('passport'));
+      expect(outcome, isNull);
+
+      clock.advance(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 2));
+      engine.onResultHandler!(finalResult('passport'));
+      await tester.pump();
+      expect(outcome, isA<SpeechRecognitionSuccess>());
+      expect((outcome as SpeechRecognitionSuccess).recognizedWords, 'passport');
+    });
+
+    testWidgets('(2) chỉ có partial rồi im lặng quá grace → Success bằng partial', (tester) async {
+      final clock = _FakeClock();
+      final engine = FakeSttEngine();
+      final service = _serviceWithClock(engine, clock);
+      SpeechRecognitionOutcome? outcome;
+      unawaited(service.listenOnce().then((o) => outcome = o));
+      await tester.pump();
+
+      engine.onStatusHandler!('listening');
+      clock.advance(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 2));
+      engine.onStatusHandler!('notListening');
+      engine.onStatusHandler!('done');
+
+      clock.advance(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      engine.onResultHandler!(partialResult('hungry'));
+
+      clock.advance(const Duration(seconds: 3));
+      await tester.pump(const Duration(seconds: 3)); // grace hết giờ
+      expect(outcome, isA<SpeechRecognitionSuccess>());
+      expect((outcome as SpeechRecognitionSuccess).recognizedWords, 'hungry');
+    });
+
+    testWidgets('(3) không kết quả → NoSpeech sau grace', (tester) async {
+      final clock = _FakeClock();
+      final engine = FakeSttEngine();
+      final service = _serviceWithClock(engine, clock);
+      SpeechRecognitionOutcome? outcome;
+      unawaited(service.listenOnce().then((o) => outcome = o));
+      await tester.pump();
+
+      engine.onStatusHandler!('listening');
+      clock.advance(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 2));
+      engine.onStatusHandler!('notListening');
+      engine.onStatusHandler!('done');
+
+      clock.advance(const Duration(seconds: 4));
+      await tester.pump(const Duration(seconds: 4));
+      expect(outcome, isA<NoSpeechOutcome>());
+    });
+
+    testWidgets('(4) done đến TRƯỚC listening của chính lượt → bỏ qua, lượt tiếp tục', (tester) async {
+      final clock = _FakeClock();
+      final engine = FakeSttEngine();
+      final service = _serviceWithClock(engine, clock);
+      SpeechRecognitionOutcome? outcome;
+      unawaited(service.listenOnce().then((o) => outcome = o));
+      await tester.pump();
+
+      engine.onStatusHandler!('done'); // của lượt cũ → bỏ qua
+      expect(outcome, isNull);
+
+      engine.onStatusHandler!('listening');
+      engine.onResultHandler!(finalResult('hello'));
+      await tester.pump();
+      expect(outcome, isA<SpeechRecognitionSuccess>());
+    });
+
+    testWidgets('(5) onResult đến trước listening → bỏ qua', (tester) async {
+      final clock = _FakeClock();
+      final engine = FakeSttEngine();
+      final service = _serviceWithClock(engine, clock);
+      SpeechRecognitionOutcome? outcome;
+      unawaited(service.listenOnce().then((o) => outcome = o));
+      await tester.pump();
+
+      engine.onResultHandler!(finalResult('hello')); // trước listening → bỏ qua
+      expect(outcome, isNull);
+
+      engine.onStatusHandler!('listening');
+      engine.onResultHandler!(finalResult('hello'));
+      await tester.pump();
+      expect(outcome, isA<SpeechRecognitionSuccess>());
+    });
+
+    testWidgets('(6) listening rồi notListening 9ms + có kết quả thật sau → Success', (tester) async {
+      final clock = _FakeClock();
+      final engine = FakeSttEngine();
+      final service = _serviceWithClock(engine, clock);
+      SpeechRecognitionOutcome? outcome;
+      unawaited(service.listenOnce().then((o) => outcome = o));
+      await tester.pump();
+
+      engine.onStatusHandler!('listening');
+      clock.advance(const Duration(milliseconds: 9));
+      await tester.pump(const Duration(milliseconds: 9));
+      engine.onStatusHandler!('notListening'); // dừng giả
+      expect(outcome, isNull);
+
+      clock.advance(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      engine.onResultHandler!(finalResult('hungry'));
+      await tester.pump();
+      expect(outcome, isA<SpeechRecognitionSuccess>());
+    });
+
+    testWidgets('(7) listening rồi notListening 9ms + không gì nữa → Unavailable "dừng ngay" sau sttNoResponseTimeout', (tester) async {
+      final clock = _FakeClock();
+      final engine = FakeSttEngine();
+      final service = _serviceWithClock(engine, clock);
+      SpeechRecognitionOutcome? outcome;
+      unawaited(service.listenOnce().then((o) => outcome = o));
+      await tester.pump();
+
+      engine.onStatusHandler!('listening');
+      clock.advance(const Duration(milliseconds: 9));
+      await tester.pump(const Duration(milliseconds: 9));
+      engine.onStatusHandler!('notListening');
+      engine.onStatusHandler!('done');
+      expect(outcome, isNull);
+
+      clock.advance(const Duration(seconds: 7));
+      await tester.pump(const Duration(seconds: 7));
+      expect(outcome, isA<UnavailableOutcome>());
+      expect((outcome as UnavailableOutcome).detail, contains('dừng ngay'));
+    });
+
+    testWidgets('(8) lượt mới trong FlushWindow → cancel trước listen + chờ settle; ngoài cửa sổ → không', (tester) async {
+      final clock = _FakeClock();
+      final engine = FakeSttEngine();
+      final service = _serviceWithClock(engine, clock);
+
+      // Lượt 1 hoàn tất để đặt _lastTurnEndedAt.
+      SpeechRecognitionOutcome? first;
+      unawaited(service.listenOnce().then((o) => first = o));
+      await tester.pump();
+      engine.onStatusHandler!('listening');
+      engine.onResultHandler!(finalResult('first'));
+      await tester.pump();
+      expect(first, isA<SpeechRecognitionSuccess>());
+
+      // Lượt 2 ngay lập tức (trong cửa sổ 3s).
+      final cancelBefore = engine.cancelCalls;
+      final listenBefore = engine.listenCalls;
+      SpeechRecognitionOutcome? second;
+      unawaited(service.listenOnce().then((o) => second = o));
+      await tester.pump();
+      expect(engine.cancelCalls, cancelBefore + 1); // đã xả
+      expect(engine.listenCalls, listenBefore); // chưa listen (đang chờ settle)
+
+      clock.advance(const Duration(milliseconds: 199));
+      await tester.pump(const Duration(milliseconds: 199));
+      expect(engine.listenCalls, listenBefore); // vẫn chưa (dưới 200ms)
+
+      clock.advance(const Duration(milliseconds: 1));
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(engine.listenCalls, listenBefore + 1); // hết settle → listen
+
+      engine.onStatusHandler!('listening');
+      engine.onResultHandler!(finalResult('second'));
+      await tester.pump();
+      expect(second, isA<SpeechRecognitionSuccess>());
+
+      // Lượt 3 ngoài cửa sổ (> 3s).
+      clock.advance(const Duration(seconds: 4));
+      await tester.pump(const Duration(seconds: 4));
+      final cancelBefore2 = engine.cancelCalls;
+      final listenBefore2 = engine.listenCalls;
+      SpeechRecognitionOutcome? third;
+      unawaited(service.listenOnce().then((o) => third = o));
+      await tester.pump();
+      expect(engine.cancelCalls, cancelBefore2); // không xả
+      expect(engine.listenCalls, listenBefore2 + 1);
+      engine.onStatusHandler!('listening');
+      engine.onResultHandler!(finalResult('third'));
+      await tester.pump();
+      expect(third, isA<SpeechRecognitionSuccess>());
+    });
+
+    testWidgets('(9) cancel() khi _ensureReady còn treo → NoSpeech ngay (không tiến thời gian), không gọi listen', (tester) async {
+      final engine = FakeSttEngine(initializeGate: Completer<bool>());
+      final service = SpeechToTextService(engine: engine);
+      SpeechRecognitionOutcome? outcome;
+      unawaited(service.listenOnce().then((o) => outcome = o));
+      await tester.pump(); // ensureReady bắt đầu, treo ở initialize
+      expect(outcome, isNull);
+
+      await service.cancel();
+      await tester.pump();
+      expect(outcome, isA<NoSpeechOutcome>());
+
+      engine.initializeGate!.complete(true);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(engine.listenCalls, 0);
+    });
+
+    testWidgets('(10) locales hết giờ 2 lượt liên tiếp → gọi đúng 1 lần, lượt 2 không chờ', (tester) async {
+      final clock = _FakeClock();
+      final engine = FakeSttEngine(localesGate: Completer<List<LocaleName>>());
+      final service = _serviceWithClock(engine, clock);
+      SpeechRecognitionOutcome? first;
+      unawaited(service.listenOnce().then((o) => first = o));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2)); // sttLocalesTimeout
+      expect(engine.localesCalls, 1);
+      expect(engine.listenCalls, 1);
+      engine.onStatusHandler!('listening');
+      engine.onResultHandler!(finalResult('hello'));
+      await tester.pump();
+      expect(first, isA<SpeechRecognitionSuccess>());
+
+      // Lượt 2 ngay lập tức → trong FlushWindow, cần xả + chờ settle 200ms.
+      SpeechRecognitionOutcome? second;
+      unawaited(service.listenOnce().then((o) => second = o));
+      await tester.pump();
+      clock.advance(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(engine.localesCalls, 1); // không gọi lại
+      expect(engine.listenCalls, 2); // lượt 2 không chờ locales
+      engine.onStatusHandler!('listening');
+      engine.onResultHandler!(finalResult('world'));
+      await tester.pump();
+      expect(second, isA<SpeechRecognitionSuccess>());
+    });
+
+    testWidgets('(10b) locales thiếu en_US → 2 lượt đều LocaleUnavailable với 1 lần gọi', (tester) async {
+      final clock = _FakeClock();
+      final engine = FakeSttEngine(
+        localesResult: [LocaleName('en_GB', 'English (UK)')],
+      );
+      final service = _serviceWithClock(engine, clock);
+      SpeechRecognitionOutcome? first;
+      unawaited(service.listenOnce().then((o) => first = o));
+      await tester.pump();
+      expect(first, isA<LocaleUnavailableOutcome>());
+      expect(engine.localesCalls, 1);
+      expect(engine.listenCalls, 0);
+
+      // Lượt 2 ngay lập tức → trong FlushWindow, cần xả + chờ settle 200ms.
+      SpeechRecognitionOutcome? second;
+      unawaited(service.listenOnce().then((o) => second = o));
+      await tester.pump();
+      clock.advance(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(second, isA<LocaleUnavailableOutcome>());
+      expect(engine.localesCalls, 1);
+      expect(engine.listenCalls, 0);
+    });
+
+    testWidgets('(11) partialResults=true được truyền vào listen', (tester) async {
+      final engine = FakeSttEngine();
+      final service = SpeechToTextService(engine: engine);
+      unawaited(service.listenOnce());
+      await tester.pump();
+      expect(engine.listenCalls, 1);
+      expect(engine.lastListenOptions!.partialResults, isTrue);
+
+      engine.onStatusHandler!('listening');
+      engine.onResultHandler!(finalResult('x'));
+      await tester.pump();
+    });
+  });
 }

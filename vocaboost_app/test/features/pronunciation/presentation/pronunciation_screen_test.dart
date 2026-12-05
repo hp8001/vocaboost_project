@@ -556,7 +556,7 @@ void main() {
       ),
       (
         SpeechProblemType.unavailable,
-        'Dịch vụ nhận dạng giọng nói của thiết bị không phản hồi hoặc chưa được cài. Hãy kiểm tra dịch vụ giọng nói của Google (đã cài, đã bật, đã cấp quyền micro) rồi thử lại.',
+        'Dịch vụ nhận dạng giọng nói của thiết bị không phản hồi hoặc chưa được chọn làm dịch vụ mặc định. Hãy kiểm tra dịch vụ giọng nói của Google (đã cài, đã bật, đã cấp quyền micro, được chọn làm dịch vụ nhận dạng giọng nói) rồi thử lại.',
       ),
       (
         SpeechProblemType.localeUnavailable,

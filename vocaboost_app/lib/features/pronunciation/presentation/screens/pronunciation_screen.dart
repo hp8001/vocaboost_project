@@ -804,7 +804,7 @@ String _speechProblemMessage(SpeechProblemType type) => switch (type) {
       SpeechProblemType.permissionDenied =>
         'Cần quyền micro để chấm phát âm. Hãy bật quyền micro cho VocaBoost (và cho ứng dụng Google) trong Cài đặt, rồi thử lại.',
       SpeechProblemType.unavailable =>
-        'Dịch vụ nhận dạng giọng nói của thiết bị không phản hồi hoặc chưa được cài. Hãy kiểm tra dịch vụ giọng nói của Google (đã cài, đã bật, đã cấp quyền micro) rồi thử lại.',
+        'Dịch vụ nhận dạng giọng nói của thiết bị không phản hồi hoặc chưa được chọn làm dịch vụ mặc định. Hãy kiểm tra dịch vụ giọng nói của Google (đã cài, đã bật, đã cấp quyền micro, được chọn làm dịch vụ nhận dạng giọng nói) rồi thử lại.',
       SpeechProblemType.localeUnavailable =>
         'Thiết bị chưa hỗ trợ nhận dạng tiếng Anh (en-US). Hãy cài gói ngôn ngữ tiếng Anh cho nhận dạng giọng nói rồi thử lại.',
       SpeechProblemType.failure =>

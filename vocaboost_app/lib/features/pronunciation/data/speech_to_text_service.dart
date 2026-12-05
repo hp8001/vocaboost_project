@@ -144,10 +144,15 @@ class SpeechToTextEngine implements SttEngine {
 /// engine không có en_US → [SpeechRecognitionOutcome.localeUnavailable], KHÔNG
 /// tự rơi về locale mặc định của máy.
 class SpeechToTextService implements SpeechRecognitionService {
-  SpeechToTextService({SttEngine? engine})
-      : _engine = engine ?? SpeechToTextEngine();
+  SpeechToTextService({SttEngine? engine, DateTime Function()? now})
+      : _engine = engine ?? SpeechToTextEngine(),
+        _now = now ?? DateTime.now;
 
   final SttEngine _engine;
+
+  /// Đồng hồ inject (mặc định DateTime.now) — MỌI mốc thời gian của service
+  /// dùng đồng hồ này để test tiến đồng hồ giả cùng lúc với tester.pump (P9-3d).
+  final DateTime Function() _now;
 
   bool _initialized = false;
   bool _available = false;
@@ -161,22 +166,45 @@ class SpeechToTextService implements SpeechRecognitionService {
   Completer<SpeechRecognitionOutcome>? _pending;
 
   /// Id phiên hiện tại. Mọi callback của plugin (onResult/onError/onStatus) đều
-  /// được lọc theo [activeSessionId] để callback muộn của lượt cũ không thể hoàn
-  /// tất lượt mới (mọi sự kiện cùng isolate được chuyển đúng thứ tự FIFO nên
-  /// sau khi lượt cũ xong, các sự kiện còn lại đã được tiêu thụ trước khi lượt
-  /// mới bắt đầu).
+  /// được lọc theo sessionId của lượt đang chờ.
   int _sessionId = 0;
   int _activeSessionId = 0;
 
   Timer? _defensiveTimer;
   Timer? _noResponseTimer;
+  Timer? _graceTimer;
+  Timer? _quickStopTimer;
+
+  // ── B (locales cache) ──
+  /// Đã giải quyết locales chưa (cache 1 lần/service).
+  bool _localesResolved = false;
+  /// true nếu locales hết giờ/lỗi → luôn bỏ qua kiểm tra locale.
+  bool _localesSkipCheck = false;
+  /// Có en_US trong danh sách locales (chỉ có nghĩa khi resolved && !skipCheck).
+  bool _localesHaveEnUs = false;
+
+  // ── D (xử lý sự kiện theo lượt) ──
+  /// Đã nhận onStatus('listening') của CHÍNH lượt hiện tại chưa.
+  bool _ownListeningSeen = false;
+  /// Thời điểm nhận 'listening' của lượt hiện tại (_now()).
+  DateTime? _listenStartedAt;
+  /// Đã có kết quả (partial/final) của lượt hiện tại chưa.
+  bool _receivedAnyResult = false;
+  /// Đang ở trạng thái "dừng giả" (quick stop) — chờ kết quả/sttNoResponseTimeout.
+  bool _quickStopActive = false;
+  /// Kết quả tạm (partial) cuối cùng của lượt hiện tại.
+  String? _lastPartialWords;
+  double _lastPartialConfidence = 0;
+  bool _lastPartialHasConfidenceRating = false;
+  /// Thời điểm lượt TRƯỚC kết thúc (để so với sttFlushWindow khi xả D4).
+  DateTime? _lastTurnEndedAt;
 
   @override
-  Future<SpeechRecognitionOutcome> listenOnce() async {
+  Future<SpeechRecognitionOutcome> listenOnce() {
     if (_pending != null) {
-      return const SpeechRecognitionOutcome.failure(
+      return Future.value(const SpeechRecognitionOutcome.failure(
         'Đang nghe — lượt trước chưa kết thúc.',
-      );
+      ));
     }
 
     // Tạo lượt NGAY đầu hàm (trước _ensureReady) để cancel()/dispose() luôn
@@ -186,19 +214,67 @@ class SpeechToTextService implements SpeechRecognitionService {
     final completer = Completer<SpeechRecognitionOutcome>();
     _pending = completer;
 
+    // KHÔNG await việc chuẩn bị — trả về ngay để cancel()/dispose() hiệu lực
+    // tức thì; mọi exception đi qua _complete.
+    unawaited(_runTurn(sessionId, completer));
+    return completer.future;
+  }
+
+  Future<void> _runTurn(
+    int sessionId,
+    Completer<SpeechRecognitionOutcome> completer,
+  ) async {
     try {
+      await _flushBeforeListen(sessionId, completer);
+      if (!_isActive(sessionId, completer)) return;
+
       final readiness = await _ensureReady();
       if (readiness != null) {
         _complete(sessionId, readiness);
-      } else if (_isActive(sessionId, completer)) {
-        // Lượt vẫn còn hiệu lực → bắt đầu nghe; nếu đã bị hủy trong lúc
-        // chờ sẵn sàng thì không gọi listen.
-        await _startListening(sessionId, completer);
+        return;
       }
+      if (!_isActive(sessionId, completer)) return;
+
+      await _startListening(sessionId, completer);
     } catch (e) {
       _complete(sessionId, _mapListenException(e));
     }
-    return completer.future;
+  }
+
+  /// D4: Trước khi gọi listen cho lượt mới, nếu lượt trước kết thúc cách chưa
+  /// quá [PronunciationConstants.sttFlushWindow] thì gọi engine.cancel() để xả
+  /// kết quả/sự kiện còn treo của lượt cũ, rồi chờ
+  /// [PronunciationConstants.sttFlushSettleDuration] để sự kiện hủy
+  /// (notListening/doneNoResult) dội về trước 'listening' mới.
+  Future<void> _flushBeforeListen(
+    int sessionId,
+    Completer<SpeechRecognitionOutcome> completer,
+  ) async {
+    final lastEndedAt = _lastTurnEndedAt;
+    if (lastEndedAt == null) return;
+    if (_now().difference(lastEndedAt) > PronunciationConstants.sttFlushWindow) {
+      return;
+    }
+
+    _logDetail('flush cancel');
+    try {
+      await _engine.cancel().timeout(PronunciationConstants.sttCancelTimeout);
+      _logDetail('flush cancel ok');
+    } on TimeoutException {
+      _logDetail('flush cancel timeout (nuốt lỗi)');
+    } catch (e) {
+      _logDetail('flush cancel error (nuốt lỗi): $e');
+    }
+
+    _logDetail('flush settle');
+    // Chờ sự kiện hủy dội về trước 'listening' mới.
+    final settleUntil =
+        _now().add(PronunciationConstants.sttFlushSettleDuration);
+    while (_now().isBefore(settleUntil)) {
+      final remaining = settleUntil.difference(_now());
+      await Future<void>.delayed(remaining);
+      if (!_isActive(sessionId, completer)) return;
+    }
   }
 
   Future<SpeechRecognitionOutcome?> _ensureReady() async {
@@ -258,47 +334,95 @@ class SpeechToTextService implements SpeechRecognitionService {
       return SpeechRecognitionOutcome.failure('Khởi tạo STT thất bại: $e');
     }
 
-    // locales: hết giờ hoặc lỗi → BỎ QUA kiểm tra locale trước, vẫn nghe en_US
-    // (engine không hỗ trợ sẽ trả error_language_not_supported/unavailable →
-    // đã ánh xạ LocaleUnavailable).
-    _logStep('locales', 'start');
-    try {
-      final locales = await _engine.locales()
-          .timeout(PronunciationConstants.sttQueryTimeout);
-      _logStep('locales', 'ok(${locales.length})');
-      final ids = [for (final locale in locales) locale.localeId];
-      if (!containsLocale(ids, PronunciationConstants.speechLocaleId)) {
-        return const SpeechRecognitionOutcome.localeUnavailable();
+    // locales (B): cache kết quả trong service — gọi tối đa MỘT lần mỗi service.
+    // - Thành công thiếu en_US → luôn LocaleUnavailable.
+    // - Hết giờ (sttLocalesTimeout) hoặc lỗi → luôn BỎ QUA kiểm tra locale,
+    //   vẫn nghe en_US.
+    if (!_localesResolved) {
+      _logStep('locales', 'start');
+      try {
+        final locales = await _engine.locales()
+            .timeout(PronunciationConstants.sttLocalesTimeout);
+        _logStep('locales', 'ok(${locales.length})');
+        _localesResolved = true;
+        _localesSkipCheck = false;
+        final ids = [for (final locale in locales) locale.localeId];
+        _localesHaveEnUs =
+            containsLocale(ids, PronunciationConstants.speechLocaleId);
+        if (!_localesHaveEnUs) {
+          return const SpeechRecognitionOutcome.localeUnavailable();
+        }
+      } on TimeoutException {
+        _logStep('locales', 'timeout — bỏ qua kiểm tra locale, vẫn nghe en_US');
+        _localesResolved = true;
+        _localesSkipCheck = true;
+      } catch (e) {
+        _logStep(
+          'locales',
+          'error — bỏ qua kiểm tra locale, vẫn nghe en_US ($e)',
+        );
+        _localesResolved = true;
+        _localesSkipCheck = true;
       }
-    } on TimeoutException {
-      _logStep('locales', 'timeout — bỏ qua kiểm tra locale, vẫn nghe en_US');
-    } catch (e) {
-      _logStep('locales', 'error — bỏ qua kiểm tra locale, vẫn nghe en_US ($e)');
+    } else if (!_localesSkipCheck && !_localesHaveEnUs) {
+      return const SpeechRecognitionOutcome.localeUnavailable();
     }
 
     return null;
   }
 
   void _handleResult(int sessionId, SpeechRecognitionResult result) {
-    if (sessionId != _sessionId) return;
+    final completer = _pending;
+    if (completer == null || !_isActive(sessionId, completer)) return;
+
+    // D1: Chưa nhận 'listening' của CHÍNH lượt này → bỏ qua mọi onResult.
+    if (!_ownListeningSeen) {
+      _logDetail('ignored: before own listening (onResult)');
+      return;
+    }
     if (kDebugMode) {
       debugPrint(
         'SpeechToText.onResult: final=${result.finalResult} '
         'chars=${result.recognizedWords.length} '
-        '@ ${DateTime.now().toIso8601String()}',
+        '@ ${_now().toIso8601String()}',
       );
     }
-    _logNoResponseCanceledByEventIfActive();
-    // partialResults=false → chỉ nhận kết quả final; chặn partial/trung gian.
-    if (!result.finalResult) return;
-    _complete(
-      sessionId,
-      mapSpeechResultToOutcome(
-        result.recognizedWords,
-        result.confidence,
-        result.hasConfidenceRating,
-      ),
-    );
+
+    final words = result.recognizedWords;
+    if (words.trim().isEmpty) {
+      // D2: Chuỗi rỗng/blank → bỏ qua (final rỗng = NoSpeech).
+      if (result.finalResult) {
+        _complete(sessionId, const SpeechRecognitionOutcome.noSpeech());
+      }
+      return;
+    }
+
+    if (result.finalResult) {
+      // D2: final không rỗng → hoàn tất Success NGAY.
+      _logDetail('result used=final');
+      _complete(
+        sessionId,
+        mapSpeechResultToOutcome(
+          words,
+          result.confidence,
+          result.hasConfidenceRating,
+        ),
+      );
+      return;
+    }
+
+    // Non-final không rỗng → lưu _lastPartial (dự phòng khi hết giờ grace).
+    _receivedAnyResult = true;
+    _lastPartialWords = words;
+    _lastPartialConfidence = result.confidence;
+    _lastPartialHasConfidenceRating = result.hasConfidenceRating;
+    if (_quickStopActive) {
+      // Dừng giả nhưng đã có kết quả tạm → chuyển sang chờ grace bình thường.
+      _quickStopActive = false;
+      _quickStopTimer?.cancel();
+      _quickStopTimer = null;
+      _startGrace(sessionId, completer);
+    }
   }
 
   void _onError(SpeechRecognitionError error) {
@@ -306,10 +430,9 @@ class SpeechToTextService implements SpeechRecognitionService {
     if (kDebugMode) {
       debugPrint(
         'SpeechToText.onError: code="${error.errorMsg}" '
-        '@ ${DateTime.now().toIso8601String()}',
+        '@ ${_now().toIso8601String()}',
       );
     }
-    _logNoResponseCanceledByEventIfActive();
     _complete(_activeSessionId, mapSpeechErrorToOutcome(error.errorMsg));
   }
 
@@ -317,14 +440,97 @@ class SpeechToTextService implements SpeechRecognitionService {
     if (_pending == null) return;
     if (kDebugMode) {
       debugPrint(
-        'SpeechToText.onStatus: "$status" @ ${DateTime.now().toIso8601String()}',
+        'SpeechToText.onStatus: "$status" @ ${_now().toIso8601String()}',
       );
     }
-    _logNoResponseCanceledByEventIfActive();
-    // 'done' mà vẫn chưa có kết quả → không nghe thấy lời nói.
-    if (status == 'done') {
-      _complete(_activeSessionId, const SpeechRecognitionOutcome.noSpeech());
+
+    switch (status) {
+      case 'listening':
+        // D1: Đánh dấu đã nhận 'listening' của CHÍNH lượt này.
+        if (_ownListeningSeen) return;
+        _ownListeningSeen = true;
+        _listenStartedAt = _now();
+        _noResponseTimer?.cancel();
+        _noResponseTimer = null;
+        return;
+      case 'notListening':
+      case 'done':
+        _onTurnEnd(status);
+        return;
+      default:
+        return;
     }
+  }
+
+  /// D3: Xử lý 'notListening'/'done' khi CHƯA có final.
+  void _onTurnEnd(String status) {
+    final sessionId = _activeSessionId;
+    final completer = _pending;
+    if (completer == null || !_isActive(sessionId, completer)) return;
+
+    // D1: Chưa nhận 'listening' của CHÍNH lượt này → bỏ qua.
+    if (!_ownListeningSeen) {
+      _logDetail('ignored: before own listening (onStatus "$status")');
+      return;
+    }
+    if (_graceTimer?.isActive ?? false) return;
+    if (_quickStopActive) return;
+
+    final elapsedSinceListen = _listenStartedAt == null
+        ? Duration.zero
+        : _now().difference(_listenStartedAt!);
+
+    // D3a: 'notListening'/'done' trong sttMinListenDuration sau 'listening'
+    // và chưa có kết quả nào → dừng giả: KHÔNG hoàn tất; đặt lại timer không
+    // phản hồi (sttNoResponseTimeout); hết giờ vẫn không kết quả → Unavailable.
+    if (!_receivedAnyResult &&
+        elapsedSinceListen <= PronunciationConstants.sttMinListenDuration) {
+      _quickStopActive = true;
+      _logDetail('ignored: quick stop ${elapsedSinceListen.inMilliseconds}ms');
+      _quickStopTimer = Timer(PronunciationConstants.sttNoResponseTimeout, () {
+        if (!_isActive(sessionId, completer)) return;
+        if (_receivedAnyResult) return;
+        unawaited(_cancelPluginQuietly());
+        _complete(
+          sessionId,
+          const SpeechRecognitionOutcome.unavailable(
+            detail: 'dịch vụ nhận dạng dừng ngay sau khi bắt đầu nghe, không có kết quả',
+          ),
+        );
+      });
+      return;
+    }
+
+    // D3b: Kết thúc bình thường → bắt đầu timer chờ kết quả
+    // (sttResultGraceDuration) nếu chưa có.
+    _startGrace(sessionId, completer);
+  }
+
+  void _startGrace(
+    int sessionId,
+    Completer<SpeechRecognitionOutcome> completer,
+  ) {
+    if (_graceTimer?.isActive ?? false) return;
+    _logDetail('grace start');
+    _graceTimer = Timer(PronunciationConstants.sttResultGraceDuration, () {
+      if (!_isActive(sessionId, completer)) return;
+      final partial = _lastPartialWords;
+      if (partial != null && partial.trim().isNotEmpty) {
+        _logDetail('result used=partial');
+        _complete(
+          sessionId,
+          SpeechRecognitionOutcome.success(
+            recognizedWords: partial,
+            confidence: _lastPartialHasConfidenceRating
+                ? _lastPartialConfidence
+                : null,
+            hasConfidenceRating: _lastPartialHasConfidenceRating,
+          ),
+        );
+      } else {
+        _complete(sessionId, const SpeechRecognitionOutcome.noSpeech());
+      }
+    });
   }
 
   Future<void> _startListening(
@@ -351,7 +557,7 @@ class SpeechToTextService implements SpeechRecognitionService {
       await _engine.listen(
         onResult: (result) => _handleResult(sessionId, result),
         listenOptions: SpeechListenOptions(
-          partialResults: false,
+          partialResults: true,
           cancelOnError: true,
           listenMode: ListenMode.confirmation,
           pauseFor: PronunciationConstants.maxSilenceDuration,
@@ -378,9 +584,11 @@ class SpeechToTextService implements SpeechRecognitionService {
 
     if (!_isActive(sessionId, completer)) return;
 
-    // Sau khi listen trả về: chờ sự kiện đầu tiên (onStatus/onResult/onError).
+    // Sau khi listen trả về: chờ sự kiện đầu tiên của CHÍNH lượt này
+    // (onStatus('listening')/onResult/onError). Nếu không có gì → Unavailable.
     _noResponseTimer = Timer(PronunciationConstants.sttNoResponseTimeout, () {
       if (!_isActive(sessionId, completer)) return;
+      if (_ownListeningSeen) return;
       unawaited(_cancelPluginQuietly());
       _complete(
         sessionId,
@@ -400,6 +608,18 @@ class SpeechToTextService implements SpeechRecognitionService {
     _defensiveTimer = null;
     _noResponseTimer?.cancel();
     _noResponseTimer = null;
+    _graceTimer?.cancel();
+    _graceTimer = null;
+    _quickStopTimer?.cancel();
+    _quickStopTimer = null;
+    _ownListeningSeen = false;
+    _listenStartedAt = null;
+    _receivedAnyResult = false;
+    _quickStopActive = false;
+    _lastPartialWords = null;
+    _lastPartialHasConfidenceRating = false;
+    // D4: ghi nhận thời điểm lượt này kết thúc (để so với sttFlushWindow).
+    _lastTurnEndedAt = _now();
     // Completer chỉ được hoàn tất MỘT lần.
     if (!completer!.isCompleted) completer.complete(outcome);
   }
@@ -429,6 +649,10 @@ class SpeechToTextService implements SpeechRecognitionService {
     _defensiveTimer = null;
     _noResponseTimer?.cancel();
     _noResponseTimer = null;
+    _graceTimer?.cancel();
+    _graceTimer = null;
+    _quickStopTimer?.cancel();
+    _quickStopTimer = null;
     _logStep('cancel', 'start');
     try {
       await _engine.cancel().timeout(PronunciationConstants.sttCancelTimeout);
@@ -443,17 +667,13 @@ class SpeechToTextService implements SpeechRecognitionService {
   void _logStep(String step, String event) {
     if (!kDebugMode) return;
     debugPrint(
-      'SpeechToText.step: $step $event @ ${DateTime.now().toIso8601String()}',
+      'SpeechToText.step: $step $event @ ${_now().toIso8601String()}',
     );
   }
 
-  /// Hủy timer "không phản hồi" khi nhận được BẤT KỲ sự kiện nào của lượt.
-  void _logNoResponseCanceledByEventIfActive() {
-    final timer = _noResponseTimer;
-    if (timer == null || !timer.isActive) return;
-    timer.cancel();
-    _noResponseTimer = null;
-    _logStep('noResponse', 'canceledByEvent');
+  void _logDetail(String message) {
+    if (!kDebugMode) return;
+    debugPrint('SpeechToText: $message @ ${_now().toIso8601String()}');
   }
 
   @override
@@ -474,6 +694,10 @@ class SpeechToTextService implements SpeechRecognitionService {
     _defensiveTimer = null;
     _noResponseTimer?.cancel();
     _noResponseTimer = null;
+    _graceTimer?.cancel();
+    _graceTimer = null;
+    _quickStopTimer?.cancel();
+    _quickStopTimer = null;
     final sessionId = _activeSessionId;
     final completer = _pending;
     if (completer != null && !completer.isCompleted) {

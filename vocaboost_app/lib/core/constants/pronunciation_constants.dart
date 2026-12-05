@@ -72,6 +72,30 @@ abstract final class PronunciationConstants {
   /// có hiệu lực ngay). Khởi điểm — tinh chỉnh khi thử máy.
   static const Duration sttCancelTimeout = Duration(seconds: 2);
 
+  /// Timeout riêng cho `locales()` (cache, gọi tối đa 1 lần/service).
+  /// Khởi điểm — tinh chỉnh khi thử máy.
+  static const Duration sttLocalesTimeout = Duration(seconds: 2);
+
+  /// Nếu nhận 'notListening'/'done' trong khoảng này sau 'listening' của chính
+  /// lượt mà chưa có kết quả nào → coi là dừng giả (máy chưa chọn dịch vụ
+  /// nhận dạng mặc định). Khởi điểm — tinh chỉnh khi thử máy.
+  static const Duration sttMinListenDuration = Duration(milliseconds: 500);
+
+  /// Chờ kết quả cuối sau khi lượt nghe kết thúc bình thường (notListening/
+  /// done) trước khi dùng kết quả tạm hoặc kết luận NoSpeech.
+  /// Khởi điểm — tinh chỉnh khi thử máy.
+  static const Duration sttResultGraceDuration = Duration(seconds: 3);
+
+  /// Cửa sổ sau khi một lượt kết thúc: nếu lượt mới bắt đầu trong khoảng này,
+  /// gọi engine.cancel() trước để xả kết quả/sự kiện còn treo của lượt cũ.
+  /// Khởi điểm — tinh chỉnh khi thử máy.
+  static const Duration sttFlushWindow = Duration(seconds: 3);
+
+  /// Chờ sau engine.cancel() xả (D4) trước khi gọi listen cho lượt mới — để sự
+  /// kiện hủy (notListening/doneNoResult) dội về trước 'listening' mới.
+  /// Khởi điểm — tinh chỉnh khi thử máy.
+  static const Duration sttFlushSettleDuration = Duration(milliseconds: 200);
+
   // ── ML Kit Language ID (google_mlkit_language_id 1.0.3) ──
   /// Ngưỡng confidence của LanguageIdentifier.
   ///
