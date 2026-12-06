@@ -42,12 +42,12 @@ abstract final class PronunciationConstants {
   /// LocaleUnavailable.
   static const String speechLocaleId = 'en_US';
 
-  /// Thời gian nghe tối đa mỗi lượt (listenFor). Khởi điểm — tinh chỉnh ở P9-3.
-  static const Duration maxListeningDuration = Duration(seconds: 5);
+  /// Thời gian nghe tối đa mỗi lượt (listenFor) — khởi điểm, tinh chỉnh khi thử máy.
+  static const Duration maxListeningDuration = Duration(seconds: 8);
 
-  /// Thời gian im lặng tối đa trước khi coi là hết lời (pauseFor).
-  /// Khởi điểm — tinh chỉnh ở P9-3.
-  static const Duration maxSilenceDuration = Duration(seconds: 2);
+  /// Thời gian im lặng tối đa trước khi coi là hết lời (pauseFor) — khởi điểm,
+  /// tinh chỉnh khi thử máy.
+  static const Duration maxSilenceDuration = Duration(seconds: 4);
 
   /// Đệm thời gian an toàn cho timer phòng vệ của SpeechToTextService
   /// (timer = maxListeningDuration + độ trễ này). Không rải số ma thuật.
@@ -85,6 +85,12 @@ abstract final class PronunciationConstants {
   /// done) trước khi dùng kết quả tạm hoặc kết luận NoSpeech.
   /// Khởi điểm — tinh chỉnh khi thử máy.
   static const Duration sttResultGraceDuration = Duration(seconds: 3);
+
+  /// Sau khi lượt nghe đã kết thúc (notListening/done) và có kết quả tạm
+  /// (partial), chờ tối đa khoảng này để nhận kết quả tạm mới nhất rồi hoàn tất
+  /// Success bằng kết quả đó — KHÔNG chờ final của plugin (~ +2s sau done). Mỗi
+  /// kết quả tạm mới đặt lại đồng hồ. Khởi điểm — tinh chỉnh khi thử máy.
+  static const Duration sttPartialSettleDuration = Duration(milliseconds: 500);
 
   /// Cửa sổ sau khi một lượt kết thúc: nếu lượt mới bắt đầu trong khoảng này,
   /// gọi engine.cancel() trước để xả kết quả/sự kiện còn treo của lượt cũ.

@@ -174,6 +174,7 @@ class SpeechToTextService implements SpeechRecognitionService {
   Timer? _noResponseTimer;
   Timer? _graceTimer;
   Timer? _quickStopTimer;
+  Timer? _partialSettleTimer;
 
   // ── B (locales cache) ──
   /// Đã giải quyết locales chưa (cache 1 lần/service).
@@ -192,6 +193,9 @@ class SpeechToTextService implements SpeechRecognitionService {
   bool _receivedAnyResult = false;
   /// Đang ở trạng thái "dừng giả" (quick stop) — chờ kết quả/sttNoResponseTimeout.
   bool _quickStopActive = false;
+  /// Lượt hiện tại đã kết thúc BÌNH THƯỜNG (nhận notListening/done ngoài dừng
+  /// giả) chưa — cờ cho _startPartialSettle (hoàn tất sớm bằng kết quả tạm).
+  bool _turnEnded = false;
   /// Kết quả tạm (partial) cuối cùng của lượt hiện tại.
   String? _lastPartialWords;
   double _lastPartialConfidence = 0;
@@ -384,6 +388,8 @@ class SpeechToTextService implements SpeechRecognitionService {
       debugPrint(
         'SpeechToText.onResult: final=${result.finalResult} '
         'chars=${result.recognizedWords.length} '
+        'confidence=${result.hasConfidenceRating ? result.confidence : 'N/A'} '
+        'hasConfidenceRating=${result.hasConfidenceRating} '
         '@ ${_now().toIso8601String()}',
       );
     }
@@ -399,7 +405,11 @@ class SpeechToTextService implements SpeechRecognitionService {
 
     if (result.finalResult) {
       // D2: final không rỗng → hoàn tất Success NGAY.
-      _logDetail('result used=final');
+      _logDetail(
+        'result used=final '
+        'confidence=${result.hasConfidenceRating ? result.confidence : 'N/A'} '
+        'hasConfidenceRating=${result.hasConfidenceRating}',
+      );
       _complete(
         sessionId,
         mapSpeechResultToOutcome(
@@ -417,11 +427,16 @@ class SpeechToTextService implements SpeechRecognitionService {
     _lastPartialConfidence = result.confidence;
     _lastPartialHasConfidenceRating = result.hasConfidenceRating;
     if (_quickStopActive) {
-      // Dừng giả nhưng đã có kết quả tạm → chuyển sang chờ grace bình thường.
+      // Dừng giả nhưng đã có kết quả tạm → chuyển sang chờ grace bình thường
+      // (KHÔNG hoàn tất sớm bằng partial — lượt vẫn chờ kết quả cuối).
       _quickStopActive = false;
       _quickStopTimer?.cancel();
       _quickStopTimer = null;
       _startGrace(sessionId, completer);
+    } else if (_turnEnded) {
+      // Lượt đã kết thúc bình thường → hoàn tất sớm bằng kết quả tạm sau
+      // sttPartialSettleDuration (mỗi kết quả tạm mới đặt lại đồng hồ).
+      _startPartialSettle(sessionId, completer);
     }
   }
 
@@ -475,6 +490,8 @@ class SpeechToTextService implements SpeechRecognitionService {
     }
     if (_graceTimer?.isActive ?? false) return;
     if (_quickStopActive) return;
+    // notListening rồi done liên tiếp: đồng hồ partial đã bật thì không đặt lại.
+    if (_partialSettleTimer?.isActive ?? false) return;
 
     final elapsedSinceListen = _listenStartedAt == null
         ? Duration.zero
@@ -501,8 +518,15 @@ class SpeechToTextService implements SpeechRecognitionService {
       return;
     }
 
-    // D3b: Kết thúc bình thường → bắt đầu timer chờ kết quả
-    // (sttResultGraceDuration) nếu chưa có.
+    // D3b: Kết thúc bình thường → đánh dấu lượt đã kết thúc. Nếu đã có kết quả
+    // tạm → hoàn tất sớm sau sttPartialSettleDuration; ngược lại chờ grace
+    // (sttResultGraceDuration) như cũ.
+    _turnEnded = true;
+    final partial = _lastPartialWords;
+    if (partial != null && partial.trim().isNotEmpty) {
+      _startPartialSettle(sessionId, completer);
+      return;
+    }
     _startGrace(sessionId, completer);
   }
 
@@ -516,7 +540,46 @@ class SpeechToTextService implements SpeechRecognitionService {
       if (!_isActive(sessionId, completer)) return;
       final partial = _lastPartialWords;
       if (partial != null && partial.trim().isNotEmpty) {
-        _logDetail('result used=partial');
+        _logDetail(
+          'result used=partial '
+          'confidence=${_lastPartialHasConfidenceRating ? _lastPartialConfidence : 'N/A'} '
+          'hasConfidenceRating=$_lastPartialHasConfidenceRating',
+        );
+        _complete(
+          sessionId,
+          SpeechRecognitionOutcome.success(
+            recognizedWords: partial,
+            confidence: _lastPartialHasConfidenceRating
+                ? _lastPartialConfidence
+                : null,
+            hasConfidenceRating: _lastPartialHasConfidenceRating,
+          ),
+        );
+      } else {
+        _complete(sessionId, const SpeechRecognitionOutcome.noSpeech());
+      }
+    });
+  }
+
+  /// Hoàn tất sớm lượt đã kết thúc bằng kết quả tạm cuối
+  /// ([PronunciationConstants.sttPartialSettleDuration]) — tránh chờ final của
+  /// plugin (~ +2s sau done). Mỗi kết quả tạm mới không rỗng gọi lại hàm này để
+  /// đặt lại đồng hồ.
+  void _startPartialSettle(
+    int sessionId,
+    Completer<SpeechRecognitionOutcome> completer,
+  ) {
+    _partialSettleTimer?.cancel();
+    _partialSettleTimer =
+        Timer(PronunciationConstants.sttPartialSettleDuration, () {
+      if (!_isActive(sessionId, completer)) return;
+      final partial = _lastPartialWords;
+      if (partial != null && partial.trim().isNotEmpty) {
+        _logDetail(
+          'result used=partial-early '
+          'confidence=${_lastPartialHasConfidenceRating ? _lastPartialConfidence : 'N/A'} '
+          'hasConfidenceRating=$_lastPartialHasConfidenceRating',
+        );
         _complete(
           sessionId,
           SpeechRecognitionOutcome.success(
@@ -612,10 +675,13 @@ class SpeechToTextService implements SpeechRecognitionService {
     _graceTimer = null;
     _quickStopTimer?.cancel();
     _quickStopTimer = null;
+    _partialSettleTimer?.cancel();
+    _partialSettleTimer = null;
     _ownListeningSeen = false;
     _listenStartedAt = null;
     _receivedAnyResult = false;
     _quickStopActive = false;
+    _turnEnded = false;
     _lastPartialWords = null;
     _lastPartialHasConfidenceRating = false;
     // D4: ghi nhận thời điểm lượt này kết thúc (để so với sttFlushWindow).
@@ -653,6 +719,8 @@ class SpeechToTextService implements SpeechRecognitionService {
     _graceTimer = null;
     _quickStopTimer?.cancel();
     _quickStopTimer = null;
+    _partialSettleTimer?.cancel();
+    _partialSettleTimer = null;
     _logStep('cancel', 'start');
     try {
       await _engine.cancel().timeout(PronunciationConstants.sttCancelTimeout);
@@ -698,6 +766,8 @@ class SpeechToTextService implements SpeechRecognitionService {
     _graceTimer = null;
     _quickStopTimer?.cancel();
     _quickStopTimer = null;
+    _partialSettleTimer?.cancel();
+    _partialSettleTimer = null;
     final sessionId = _activeSessionId;
     final completer = _pending;
     if (completer != null && !completer.isCompleted) {
