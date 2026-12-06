@@ -556,6 +556,17 @@ class _ResultView extends StatelessWidget {
               : Icons.check_circle_outline,
           iconColor: display.hasDifference ? scheme.warning : scheme.success,
         ),
+        if (attempt.ignoredWordCount > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              'Chỉ chấm phần đầu tương ứng với từ cần luyện; phần đọc thừa đã được bỏ qua.',
+              key: const Key('pronunciation-extra-words-note'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         const SizedBox(height: 16),
         Row(
           children: [

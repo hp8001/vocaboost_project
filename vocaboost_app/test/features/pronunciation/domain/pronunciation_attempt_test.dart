@@ -69,4 +69,85 @@ void main() {
       expect(attempt.tier, PronunciationTier.needsWork);
     });
   });
+
+  group('chỉ chấm N từ đầu (P9-3g)', () {
+    test('"software software" vs "software": cắt 1 từ đầu → 100, ignored 1, 8 match', () {
+      final attempt = scorePronunciationAttempt(
+        target: 'software',
+        recognizedWords: 'software software',
+      );
+
+      expect(attempt.targetText, 'software');
+      expect(attempt.recognizedText, 'software');
+      expect(attempt.score, 100);
+      expect(attempt.tier, PronunciationTier.excellent);
+      expect(attempt.ignoredWordCount, 1);
+      expect(attempt.highlights.length, 8);
+      expect(
+        attempt.highlights.every((h) => h.kind == CharHighlightKind.match),
+        isTrue,
+      );
+    });
+
+    test('"ice cream ice cream" vs "ice cream": cắt 2 từ đầu → 100, ignored 2', () {
+      final attempt = scorePronunciationAttempt(
+        target: 'ice cream',
+        recognizedWords: 'ice cream ice cream',
+      );
+
+      expect(attempt.recognizedText, 'ice cream');
+      expect(attempt.score, 100);
+      expect(attempt.tier, PronunciationTier.excellent);
+      expect(attempt.ignoredWordCount, 2);
+    });
+
+    test('"ice" vs "ice cream": ít từ hơn N → giữ nguyên "ice", điểm 33, ignored 0', () {
+      final attempt = scorePronunciationAttempt(
+        target: 'ice cream',
+        recognizedWords: 'ice',
+      );
+
+      expect(attempt.recognizedText, 'ice');
+      // Khoảng cách Levenshtein = 6, độ dài lớn nhất = 9 →
+      // (9 − 6) × 100 / 9 = 33,3 → 33.
+      expect(attempt.score, 33);
+      expect(attempt.tier, PronunciationTier.needsWork);
+      expect(attempt.ignoredWordCount, 0);
+    });
+
+    test('"uh software" vs "software": giữ "uh", điểm 0 (hành vi chủ ý N từ đầu), ignored 1', () {
+      final attempt = scorePronunciationAttempt(
+        target: 'software',
+        recognizedWords: 'uh software',
+      );
+
+      expect(attempt.recognizedText, 'uh');
+      expect(attempt.score, 0);
+      expect(attempt.tier, PronunciationTier.needsWork);
+      expect(attempt.ignoredWordCount, 1);
+    });
+
+    test('"  Software   SOFTWARE " vs "software": hoa/thường + khoảng trắng thừa → 100, ignored 1', () {
+      final attempt = scorePronunciationAttempt(
+        target: 'software',
+        recognizedWords: '  Software   SOFTWARE ',
+      );
+
+      expect(attempt.recognizedText, 'software');
+      expect(attempt.score, 100);
+      expect(attempt.tier, PronunciationTier.excellent);
+      expect(attempt.ignoredWordCount, 1);
+    });
+
+    test('chuỗi nhận dạng rỗng → 0, ignored 0 (như cũ)', () {
+      final attempt = scorePronunciationAttempt(
+        target: 'software',
+        recognizedWords: '',
+      );
+
+      expect(attempt.score, 0);
+      expect(attempt.tier, PronunciationTier.needsWork);
+      expect(attempt.ignoredWordCount, 0);
+    });
+  });
 }

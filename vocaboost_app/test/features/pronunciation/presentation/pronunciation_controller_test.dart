@@ -293,6 +293,27 @@ void main() {
       expect(s.attempt!.recognizedText, 'banana');
       expect(s.attempt!.score, 100);
     });
+
+    test('ML Kit nhận chuỗi GỐC "Software software"; attempt cắt còn "software", 100, ignored 1', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'software')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'Software software',
+        confidence: 0.9,
+        hasConfidenceRating: true,
+      );
+
+      await container.read(pp.notifier).startListening();
+
+      expect(mlKit.calls, ['Software software']);
+      final s = activeOrFail(container.read(pp).value!);
+      expect(s.attempt!.recognizedText, 'software');
+      expect(s.attempt!.score, 100);
+      expect(s.attempt!.ignoredWordCount, 1);
+    });
   });
 
   group('outcome STT', () {

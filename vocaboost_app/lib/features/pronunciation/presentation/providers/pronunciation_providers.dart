@@ -350,6 +350,7 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
             languageGate: languageResult.name,
             score: attempt.score,
             tier: attempt.tier.name,
+            extraWordsIgnored: attempt.ignoredWordCount,
             extra: languageUndetermined ? 'languageUndetermined=true' : null,
           );
       }
@@ -488,6 +489,7 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
     required String languageGate,
     int? score,
     String? tier,
+    int? extraWordsIgnored,
     String? extra,
   }) {
     if (!kDebugMode) return;
@@ -496,7 +498,8 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
       ..write(' | confidence=${confidence ?? '-'}')
       ..write(' | hasConfidenceRating=$hasConfidenceRating')
       ..write(' | confidenceGate=$confidenceGate')
-      ..write(' | language=$langCode | languageGate=$languageGate');
+      ..write(' | language=$langCode | languageGate=$languageGate')
+      ..write(' | extraWordsIgnored=${extraWordsIgnored ?? '-'}');
     if (score != null) buf.write(' | score=$score | tier=$tier');
     if (extra != null) buf.write(' | $extra');
     debugPrint(buf.toString());

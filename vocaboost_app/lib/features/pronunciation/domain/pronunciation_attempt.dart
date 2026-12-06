@@ -16,6 +16,7 @@ class ScoredAttempt {
     required this.score,
     required this.tier,
     required this.highlights,
+    this.ignoredWordCount = 0,
   });
 
   /// Chuỗi STT đã qua normalizeForScoring.
@@ -32,11 +33,16 @@ class ScoredAttempt {
 
   /// Highlight khác biệt ký tự (thứ tự trái → phải).
   final List<CharHighlight> highlights;
+
+  /// Số từ nhận dạng đã bị bỏ khi chỉ chấm N từ đầu (N = số từ của từ đích,
+  /// tối thiểu 1). 0 khi không cắt gì.
+  final int ignoredWordCount;
 }
 
 /// Chấm một lượt phát âm.
 ///
-/// Quy trình: chuẩn hóa hai chuỗi bằng normalizeForScoring → tính điểm thô
+/// Quy trình: chuẩn hóa hai chuỗi bằng normalizeForScoring → cắt chuỗi nhận
+/// dạng còn N từ đầu (N = số từ của từ đích, tối thiểu 1) → tính điểm thô
 /// (calcPronunciationScore, không làm tròn) → làm tròn → phân loại tier theo
 /// điểm ĐÃ làm tròn → dựng highlight.
 ///
@@ -51,17 +57,32 @@ ScoredAttempt scorePronunciationAttempt({
   final normalizedTarget = normalizeForScoring(target);
   final normalizedRecognized = normalizeForScoring(recognizedWords);
 
-  final rawScore = calcPronunciationScore(normalizedRecognized, normalizedTarget);
+  // P9-3g: chỉ chấm N từ đầu của kết quả nhận dạng (N = số từ của từ đích,
+  // tối thiểu 1). Các từ nhận dạng thừa được bỏ qua — ghi nhận số lượng để
+  // hiển thị ghi chú và log.
+  final targetWords =
+      normalizedTarget.split(' ').where((w) => w.isNotEmpty).toList();
+  final n = targetWords.isEmpty ? 1 : targetWords.length;
+  final recognizedWordList =
+      normalizedRecognized.split(' ').where((w) => w.isNotEmpty).toList();
+  final keptWords = recognizedWordList.length <= n
+      ? recognizedWordList
+      : recognizedWordList.sublist(0, n);
+  final ignoredWordCount = recognizedWordList.length - keptWords.length;
+  final scoredRecognized = keptWords.join(' ');
+
+  final rawScore = calcPronunciationScore(scoredRecognized, normalizedTarget);
   final roundedScore = rawScore.round();
 
   return ScoredAttempt(
-    recognizedText: normalizedRecognized,
+    recognizedText: scoredRecognized,
     targetText: normalizedTarget,
     score: roundedScore,
     tier: tierForScore(roundedScore.toDouble()),
     highlights: highlightPronunciationDifferences(
-      normalizedRecognized,
+      scoredRecognized,
       normalizedTarget,
     ),
+    ignoredWordCount: ignoredWordCount,
   );
 }

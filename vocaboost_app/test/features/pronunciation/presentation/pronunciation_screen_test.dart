@@ -486,6 +486,58 @@ void main() {
       await tester.pump();
       expect(find.byKey(const Key('pronunciationMicReady')), findsOneWidget);
     });
+
+    testWidgets('ignoredWordCount > 0 → hiện ghi chú bỏ qua từ đọc thừa', (tester) async {
+      final speech = GatedSpeechRecognitionService(<String>[]);
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'software software',
+        confidence: 0.9,
+        hasConfidenceRating: true,
+      );
+      await pumpPronunciation(
+        tester,
+        vocabs: [_v('w1', 'software')],
+        progress: {'w1': _p('w1')},
+        speech: speech,
+      );
+
+      await tester.tap(find.byKey(const Key('pronunciationMicReady')));
+      await _pumpUntil(tester, find.byKey(const Key('pronunciation-result')));
+
+      expect(
+        find.byKey(const Key('pronunciation-extra-words-note')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Chỉ chấm phần đầu tương ứng với từ cần luyện; phần đọc thừa đã được bỏ qua.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('ignoredWordCount == 0 → không hiện ghi chú', (tester) async {
+      final speech = GatedSpeechRecognitionService(<String>[]);
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'mother',
+        confidence: 0.9,
+        hasConfidenceRating: true,
+      );
+      await pumpPronunciation(
+        tester,
+        vocabs: [_v('w1', 'mother')],
+        progress: {'w1': _p('w1')},
+        speech: speech,
+      );
+
+      await tester.tap(find.byKey(const Key('pronunciationMicReady')));
+      await _pumpUntil(tester, find.byKey(const Key('pronunciation-result')));
+
+      expect(
+        find.byKey(const Key('pronunciation-extra-words-note')),
+        findsNothing,
+      );
+    });
   });
 
   group('retry', () {
