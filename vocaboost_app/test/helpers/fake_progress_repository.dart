@@ -64,4 +64,26 @@ class FakeProgressRepository implements ProgressRepository {
     if (e != null) throw e;
     saved.add(progress);
   }
+
+  @override
+  Future<void> savePronunciation({
+    required String uid,
+    required String wordId,
+    required double bestScore,
+    required double? confidence,
+  }) async {
+    final e = saveErrorToThrow;
+    if (e != null) throw e;
+    pronunciationSaved.add((
+      uid: uid,
+      wordId: wordId,
+      bestScore: bestScore,
+      confidence: confidence,
+    ));
+  }
+
+  /// Các lần gọi savePronunciation (thứ tự gọi), phục vụ test P9-4.
+  final List<
+      ({String uid, String wordId, double bestScore, double? confidence})>
+      pronunciationSaved = [];
 }

@@ -4,11 +4,14 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/constants/pronunciation_constants.dart';
 import '../../../../core/services/ml_kit_language_detection_service.dart';
 import '../../../../core/services/tts_service.dart';
 import '../../../../core/utils/clock.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../learning/domain/progress_repository.dart';
+import '../../../learning/domain/session_summary.dart';
+import '../../../learning/domain/study_session_sink.dart';
 import '../../../learning/domain/word_progress.dart';
 import '../../../learning/presentation/providers/learning_providers.dart';
 import '../../../learning/presentation/providers/quiz_providers.dart';
@@ -19,10 +22,12 @@ import '../../data/speech_to_text_service.dart';
 import '../../domain/pronunciation_attempt.dart';
 import '../../domain/pronunciation_gate.dart';
 import '../../domain/pronunciation_word_selector.dart';
+import '../../domain/pronunciation_xp.dart';
 import '../../domain/speech_recognition_result.dart';
 import '../../domain/speech_recognition_service.dart';
 
-/// Controller phiên Luyện phát âm (P9-3a).
+/// Controller phiên Luyện phát âm (P9-3a; P9-4 thêm lưu điểm/XP/phiên
+/// pronunciation/huy hiệu).
 final pronunciationControllerProvider =
     AsyncNotifierProvider.autoDispose<PronunciationController, PronunciationState>(
   PronunciationController.new,
@@ -119,6 +124,13 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
   bool _listening = false;
   bool _cancelRequested = false;
 
+  StudySessionSink? _sink;
+  String? _uid;
+  bool _finished = false;
+  Map<String, int> _previousBestByWord = {};
+  final Map<String, int> _sessionBestByWord = {};
+  final Set<String> _scoredWords = {};
+
   @override
   Future<PronunciationState> build() async {
     final auth = ref.watch(authStateProvider);
@@ -129,6 +141,7 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
           : const PronunciationLoading();
     }
 
+    _uid = uid;
     _progressRepository = ref.watch(progressRepositoryProvider);
     _vocabularyRepository = ref.watch(vocabularyRepositoryProvider);
     _tts = ref.watch(ttsServiceProvider);
@@ -136,10 +149,15 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
     _mlKit = ref.watch(mlKitLanguageDetectionServiceProvider);
     _now = ref.read(nowProvider);
     _random = ref.read(quizRandomProvider);
+    _sink = ref.watch(studySessionSinkProvider);
 
     _disposed = false;
     _listening = false;
     _cancelRequested = false;
+    _finished = false;
+    _sessionBestByWord.clear();
+    _scoredWords.clear();
+    _previousBestByWord = {};
     ref.onDispose(() {
       _disposed = true;
       final speech = _speech;
@@ -155,6 +173,12 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
       ]);
       final progressList = results[0] as List<WordProgress>;
       final active = results[1] as List<Vocabulary>;
+
+      // Ghi nhớ kỷ lục phát âm (điểm đã làm tròn) của từng từ TRƯỚC phiên —
+      // để tính XP tăng thêm và không hạ kỷ lục khi lưu.
+      _previousBestByWord = {
+        for (final p in progressList) p.wordId: p.pronunciationBestScore.round(),
+      };
 
       final words = selectPronunciationWords(
         progress: progressList,
@@ -331,6 +355,12 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
             target: s.current.word,
             recognizedWords: recognizedWords,
           );
+          _recordScoredAttempt(
+            wordId: s.current.id,
+            score: attempt.score,
+            confidence: confidence,
+            hasConfidenceRating: hasConfidenceRating,
+          );
           state = AsyncData(_rebuild(
             s,
             phase: PronunciationPhase.result,
@@ -405,6 +435,7 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
     if (s.phase != PronunciationPhase.result) return;
 
     if (s.index + 1 >= s.total) {
+      _finish(s.startedAt);
       state = const AsyncData(PronunciationCompleted());
       return;
     }
@@ -414,6 +445,103 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
       phase: PronunciationPhase.ready,
       startedAt: s.startedAt,
     ));
+  }
+
+  /// Thoát giữa chừng: nếu đã có ≥ 1 từ được chấm thành công thì đẩy SessionSummary
+  /// loại pronunciation vào sink (một lần duy nhất mỗi phiên).
+  void exitEarly() {
+    if (_disposed) return;
+    if (_finished) return;
+    final s = state.value;
+    if (s is! PronunciationActive) return;
+    _finish(s.startedAt);
+  }
+
+  /// Ghi nhận một lượt chấm thành công cho [wordId]: cập nhật điểm tốt nhất của
+  /// phiên và lưu xuống word_progress (nếu có kỷ lục mới HOẶC confidence mới) —
+  /// tuyệt đối không hạ kỷ lục đang lưu.
+  void _recordScoredAttempt({
+    required String wordId,
+    required int score,
+    double? confidence,
+    required bool hasConfidenceRating,
+  }) {
+    final previousBest = _previousBestByWord[wordId] ?? 0;
+    final sessionBest = math.max(_sessionBestByWord[wordId] ?? 0, score);
+    _sessionBestByWord[wordId] = sessionBest;
+    _scoredWords.add(wordId);
+
+    final recordBest = math.max(sessionBest, previousBest);
+    final repo = _progressRepository;
+    final uid = _uid;
+    if (repo == null || uid == null) return;
+    if (recordBest <= previousBest && !hasConfidenceRating) return;
+    unawaited(
+      repo
+          .savePronunciation(
+            uid: uid,
+            wordId: wordId,
+            bestScore: recordBest.toDouble(),
+            confidence: hasConfidenceRating ? confidence : null,
+          )
+          .catchError((Object e, StackTrace st) {
+            if (kDebugMode) {
+              debugPrint('Lưu điểm phát âm thất bại (word=$wordId): $e');
+            }
+          }),
+    );
+  }
+
+  /// Kết thúc phiên: dựng SessionSummary loại pronunciation và đẩy vào sink đúng
+  /// MỘT lần (nếu có ≥ 1 từ đã chấm thành công).
+  void _finish(DateTime startedAt) {
+    if (_finished) return;
+    if (_scoredWords.isEmpty) return;
+    _finished = true;
+
+    var correctCount = 0;
+    var incorrectCount = 0;
+    var pronunciationXp = 0;
+    var bestScore = 0;
+    for (final wordId in _scoredWords) {
+      final sessionBest = _sessionBestByWord[wordId]!;
+      final previousBest = _previousBestByWord[wordId] ?? 0;
+      pronunciationXp += pronunciationXpForWord(
+        previousBestScore: previousBest,
+        sessionBestScore: sessionBest,
+      );
+      if (sessionBest >= PronunciationConstants.minPassScore) {
+        correctCount++;
+      } else {
+        incorrectCount++;
+      }
+      if (sessionBest > bestScore) bestScore = sessionBest;
+    }
+
+    final summary = SessionSummary(
+      startedAt: startedAt,
+      finishedAt: _now().toUtc(),
+      wordsStudied: _scoredWords.length,
+      correctCount: correctCount,
+      incorrectCount: incorrectCount,
+      ratingCounts: const {},
+      sessionType: SessionType.pronunciation,
+      pronunciationXp: pronunciationXp,
+      bestPronunciationScore: bestScore,
+    );
+    _acceptOnce(summary);
+  }
+
+  void _acceptOnce(SessionSummary summary) {
+    final sink = _sink;
+    if (sink == null) return;
+    unawaited(
+      sink.accept(summary).catchError((Object e, StackTrace st) {
+        if (kDebugMode) {
+          debugPrint('Đẩy SessionSummary thất bại: $e');
+        }
+      }),
+    );
   }
 
   PronunciationActive _rebuild(

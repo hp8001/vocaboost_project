@@ -3,7 +3,7 @@ import '../../../core/constants/fsrs_constants.dart';
 /// Loại phiên học: learn (học từ mới), review (ôn tập) và
 /// quiz (các chế độ kiểm tra P7b). Khi P8 ghi lên Firestore, `quiz` sẽ được
 /// ánh xạ sang chuỗi 'review' (chỉ ghi chú — chưa làm ở P7b-1).
-enum SessionType { learn, review, quiz }
+enum SessionType { learn, review, quiz, pronunciation }
 
 /// Tổng kết một phiên học (loại learn/review/quiz) — thuần Dart.
 ///
@@ -20,6 +20,8 @@ class SessionSummary {
     this.dueCorrectCount = 0,
     this.topicId,
     this.topicCompleted = false,
+    this.pronunciationXp = 0,
+    this.bestPronunciationScore = 0,
   }) : _ratingCounts = Map.unmodifiable(ratingCounts);
 
   final DateTime startedAt;
@@ -38,6 +40,13 @@ class SessionSummary {
 
   /// Cờ đánh dấu phiên này đã hoàn thành chủ đề (học nốt từ cuối).
   final bool topicCompleted;
+
+  /// XP phát âm của phiên (chỉ dùng cho `pronunciation`) — tổng mức tăng so
+  /// với kỷ lục từng từ trước phiên, mỗi từ tối đa 15 XP trong cả đời.
+  final int pronunciationXp;
+
+  /// Điểm phát âm tốt nhất đạt được trong phiên (chỉ dùng cho `pronunciation`).
+  final int bestPronunciationScore;
 
   /// Số lượt theo từng rating 1–4.
   final Map<int, int> _ratingCounts;
@@ -60,6 +69,8 @@ class SessionSummary {
         dueCorrectCount == other.dueCorrectCount &&
         topicId == other.topicId &&
         topicCompleted == other.topicCompleted &&
+        pronunciationXp == other.pronunciationXp &&
+        bestPronunciationScore == other.bestPronunciationScore &&
         sessionType == other.sessionType &&
         _mapsEqual(ratingCounts, other.ratingCounts);
   }
@@ -74,6 +85,8 @@ class SessionSummary {
         dueCorrectCount,
         topicId,
         topicCompleted,
+        pronunciationXp,
+        bestPronunciationScore,
         sessionType,
         Object.hashAllUnordered(
           ratingCounts.entries.map((e) => Object.hash(e.key, e.value)),
@@ -93,5 +106,6 @@ class SessionSummary {
       'SessionSummary(wordsStudied: $wordsStudied, correct: $correctCount, '
       'incorrect: $incorrectCount, type: $sessionType, '
       'dueCorrectCount: $dueCorrectCount, topicId: $topicId, '
-      'topicCompleted: $topicCompleted)';
+      'topicCompleted: $topicCompleted, '
+      'pronunciationXp: $pronunciationXp, best: $bestPronunciationScore)';
 }

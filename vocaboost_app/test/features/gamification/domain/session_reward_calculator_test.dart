@@ -154,4 +154,50 @@ void main() {
     );
     expect(result.newBadges.map((b) => b.id), ['words_10']);
   });
+
+  test('phiên pronunciation: streak tăng, không thưởng ngày, totalWordsLearned không đổi, huy hiệu pronunciation_ace khi best=100', () {
+    final masterBadges = <BadgeDefinition>[
+      BadgeDefinition(
+        id: 'pronunciation_ace',
+        nameVi: 'Phát âm xuất sắc',
+        icon: '🎤',
+        description: '',
+        conditionType: 'pronunciation',
+        conditionValue: 100,
+      ),
+    ];
+    final result = calculator.calculate(
+      summary: SessionSummary(
+        startedAt: DateTime.utc(2026, 11, 27, 8),
+        finishedAt: DateTime.utc(2026, 11, 27, 8, 5),
+        wordsStudied: 2,
+        correctCount: 2,
+        incorrectCount: 0,
+        ratingCounts: const {},
+        sessionType: SessionType.pronunciation,
+        pronunciationXp: 30,
+        bestPronunciationScore: 100,
+      ),
+      stats: stats(
+        currentStreak: 3,
+        longestStreak: 3,
+        lastStudyDate: yesterday,
+        totalWordsLearned: 50,
+        dailyGoal: 10,
+      ),
+      learnedTodayBefore: 0,
+      badgeMaster: masterBadges,
+      ownedBadgeIds: const {},
+    );
+
+    expect(result.sessionRecord!.sessionType, 'pronunciation');
+    expect(result.wordsLearnedDelta, 0);
+    expect(result.xpEarned, 30);
+    expect(result.bonusXp[XpBonusType.dailyGoal], 0); // pronunciation không đóng góp tiến độ ngày
+    expect(result.bonusXp[XpBonusType.streakMilestone], 0); // 3→4 không phải mốc
+    expect(result.bonusXp[XpBonusType.topicCompleted], 0);
+    expect(result.newStreak, 4); // phiên có ≥1 từ vẫn tính streak
+    expect(result.newTotalXP, 30);
+    expect(result.newBadges.map((b) => b.id), ['pronunciation_ace']);
+  });
 }

@@ -235,4 +235,60 @@ void main() {
       );
     });
   });
+
+  group('BadgeChecker.pronunciation', () {
+    test('best = 100 → mở khóa pronunciation_ace', () {
+      expect(
+        ids(checker.check(
+          badgeMaster: master,
+          ownedBadgeIds: const {},
+          totalWordsLearned: 0,
+          currentStreak: 0,
+          topicsCompletedInSession: 0,
+          bestPronunciationScore: 100,
+        )),
+        ['pronunciation_ace'],
+      );
+    });
+
+    test('best = 99 → không mở khóa', () {
+      expect(
+        checker.check(
+          badgeMaster: master,
+          ownedBadgeIds: const {},
+          totalWordsLearned: 0,
+          currentStreak: 0,
+          topicsCompletedInSession: 0,
+          bestPronunciationScore: 99,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('best = 0 → không mở khóa', () {
+      expect(
+        checker.check(
+          badgeMaster: master,
+          ownedBadgeIds: const {},
+          totalWordsLearned: 0,
+          currentStreak: 0,
+          topicsCompletedInSession: 0,
+          bestPronunciationScore: 0,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('badge loại khác không đổi khi truyền bestPronunciationScore (best 99 không kích hoạt pronunciation)', () {
+      final result = checker.check(
+        badgeMaster: master,
+        ownedBadgeIds: const {},
+        totalWordsLearned: 10,
+        currentStreak: 0,
+        topicsCompletedInSession: 0,
+        bestPronunciationScore: 99,
+      );
+      expect(ids(result), ['first_word', 'words_10']);
+    });
+  });
 }

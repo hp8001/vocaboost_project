@@ -143,6 +143,7 @@ class SessionRewardCalculator {
       totalWordsLearned: newTotalWordsLearned,
       currentStreak: streak.currentStreak,
       topicsCompletedInSession: summary.topicCompleted ? 1 : 0,
+      bestPronunciationScore: summary.bestPronunciationScore,
     );
 
     return SessionRewardResult(

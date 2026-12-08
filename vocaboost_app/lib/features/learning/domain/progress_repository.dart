@@ -29,4 +29,15 @@ abstract interface class ProgressRepository {
 
   /// Lưu (upsert) một [WordProgress] của [uid] tại users/{uid}/word_progress/{wordId}.
   Future<void> save({required String uid, required WordProgress progress});
+
+  /// Lưu điểm phát âm tốt nhất + độ tin cậy của lượt chấm gần nhất cho một từ
+  /// (users/{uid}/word_progress/{wordId}). Chỉ cập nhật HAI trường liên quan —
+  /// tuyệt đối không đụng các trường FSRS (stability/difficulty/...).
+  /// [confidence] null → không ghi/đè lastPronunciationConfidence.
+  Future<void> savePronunciation({
+    required String uid,
+    required String wordId,
+    required double bestScore,
+    required double? confidence,
+  });
 }

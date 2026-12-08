@@ -11,6 +11,7 @@ SessionSummary makeSummary({
   int incorrectCount = 0,
   int dueCorrectCount = 0,
   Map<int, int> ratingCounts = const {},
+  int pronunciationXp = 0,
 }) =>
     SessionSummary(
       startedAt: DateTime.utc(2026, 11, 27, 8),
@@ -21,6 +22,7 @@ SessionSummary makeSummary({
       dueCorrectCount: dueCorrectCount,
       ratingCounts: ratingCounts,
       sessionType: sessionType,
+      pronunciationXp: pronunciationXp,
     );
 
 void main() {
@@ -172,6 +174,40 @@ void main() {
         0,
       );
       expect(calculator.xpForSession(makeSummary(wordsStudied: -2)), 0);
+    });
+  });
+
+  group('XpCalculator.pronunciation', () {
+    test('XP = pronunciationXp của summary', () {
+      expect(
+        calculator.xpForSession(makeSummary(
+          sessionType: SessionType.pronunciation,
+          wordsStudied: 3,
+          pronunciationXp: 22,
+        )),
+        22,
+      );
+    });
+
+    test('kẹp trần wordsStudied×15', () {
+      expect(
+        calculator.xpForSession(makeSummary(
+          sessionType: SessionType.pronunciation,
+          wordsStudied: 2,
+          pronunciationXp: 999,
+        )),
+        2 * GamificationConstants.maxXpPerWord,
+      );
+    });
+
+    test('pronunciationXp mặc định 0 (không âm)', () {
+      expect(
+        calculator.xpForSession(makeSummary(
+          sessionType: SessionType.pronunciation,
+          wordsStudied: 5,
+        )),
+        0,
+      );
     });
   });
 }

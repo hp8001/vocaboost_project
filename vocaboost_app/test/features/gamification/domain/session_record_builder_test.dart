@@ -15,6 +15,7 @@ void main() {
     int incorrectCount = 0,
     int dueCorrectCount = 0,
     Map<int, int> ratingCounts = const {},
+    int pronunciationXp = 0,
   }) =>
       SessionSummary(
         startedAt: startedAt ?? DateTime.utc(2026, 11, 27, 8),
@@ -25,6 +26,7 @@ void main() {
         dueCorrectCount: dueCorrectCount,
         ratingCounts: ratingCounts,
         sessionType: sessionType,
+        pronunciationXp: pronunciationXp,
       );
 
   const expectedKeys = {
@@ -128,6 +130,28 @@ void main() {
         isTrue,
       );
       expect(['learn', 'review', 'pronunciation'], contains(record.sessionType));
+    });
+
+    test('pronunciation → sessionType "pronunciation", xpEarned giữ pronunciationXp', () {
+      final record = builder.build(summary(
+        sessionType: SessionType.pronunciation,
+        wordsStudied: 3,
+        correctCount: 2,
+        incorrectCount: 1,
+        pronunciationXp: 22,
+      ))!;
+      expect(record.sessionType, 'pronunciation');
+      expect(record.xpEarned, 22);
+      expect(record.xpEarned, lessThanOrEqualTo(3 * 15));
+    });
+
+    test('pronunciation với pronunciationXp vượt trần bị kẹp ≤ words×15', () {
+      final record = builder.build(summary(
+        sessionType: SessionType.pronunciation,
+        wordsStudied: 2,
+        pronunciationXp: 999,
+      ))!;
+      expect(record.xpEarned, 30);
     });
   });
 }

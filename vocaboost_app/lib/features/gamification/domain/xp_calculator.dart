@@ -20,6 +20,7 @@ class XpCalculator {
       SessionType.quiz =>
         summary.dueCorrectCount * GamificationConstants.quizCorrectDueXp +
             summary.incorrectCount * GamificationConstants.quizWrongXp,
+      SessionType.pronunciation => summary.pronunciationXp,
     };
     final maxXp = math.max(
       0,

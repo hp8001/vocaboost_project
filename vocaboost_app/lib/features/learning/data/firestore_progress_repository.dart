@@ -77,6 +77,25 @@ class FirestoreProgressRepository implements ProgressRepository {
         .set(data);
   }
 
+  @override
+  Future<void> savePronunciation({
+    required String uid,
+    required String wordId,
+    required double bestScore,
+    required double? confidence,
+  }) async {
+    final data = <String, dynamic>{'pronunciationBestScore': bestScore};
+    if (confidence != null) {
+      data['lastPronunciationConfidence'] = confidence;
+    }
+    await firestore
+        .collection('users')
+        .doc(uid)
+        .collection('word_progress')
+        .doc(wordId)
+        .update(data);
+  }
+
   /// Parse chung: bỏ qua state lạ / doc sai định dạng (không crash).
   List<WordProgress> _parseDocs(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,

@@ -142,5 +142,63 @@ void main() {
       expect(fetched['w1']!.lastReviewDate, DateTime.utc(2026, 11, 25));
       expect(fetched['w1']!.state, 'review');
     });
+
+    test('savePronunciation chỉ cập nhật 2 trường, giữ nguyên trường FSRS', () async {
+      final db = FakeFirebaseFirestore();
+      final repo = FirestoreProgressRepository(firestore: db);
+      await repo.save(uid: 'u1', progress: makeProgress());
+
+      await repo.savePronunciation(
+        uid: 'u1',
+        wordId: 'w1',
+        bestScore: 95.0,
+        confidence: 0.95,
+      );
+
+      final data = (await db
+              .collection('users')
+              .doc('u1')
+              .collection('word_progress')
+              .doc('w1')
+              .get())
+          .data()!;
+      expect(data['pronunciationBestScore'], 95.0);
+      expect(data['lastPronunciationConfidence'], 0.95);
+      // Các trường FSRS phải còn nguyên.
+      expect(data['stability'], 3.2);
+      expect(data['difficulty'], 6.1);
+      expect(data['totalReviews'], 3);
+      expect(data['correctReviews'], 2);
+      expect(data['state'], 'review');
+      expect(data['lastRating'], 3);
+      expect(data['isWeak'], false);
+      expect(
+        (data['nextReviewDate'] as Timestamp).toDate().toUtc(),
+        DateTime.utc(2026, 11, 27, 8, 0),
+      );
+    });
+
+    test('savePronunciation với confidence null KHÔNG ghi đè lastPronunciationConfidence', () async {
+      final db = FakeFirebaseFirestore();
+      final repo = FirestoreProgressRepository(firestore: db);
+      await repo.save(uid: 'u1', progress: makeProgress()); // confidence cũ 0.9
+
+      await repo.savePronunciation(
+        uid: 'u1',
+        wordId: 'w1',
+        bestScore: 90.0,
+        confidence: null,
+      );
+
+      final data = (await db
+              .collection('users')
+              .doc('u1')
+              .collection('word_progress')
+              .doc('w1')
+              .get())
+          .data()!;
+      expect(data['pronunciationBestScore'], 90.0);
+      expect(data['lastPronunciationConfidence'], 0.9); // giữ nguyên giá trị cũ
+    });
   });
 }

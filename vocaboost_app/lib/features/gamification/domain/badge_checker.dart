@@ -7,8 +7,9 @@ import 'badge_definition.dart';
 /// - `streak`: currentStreak (sau phiên) ≥ conditionValue.
 /// - `topic_done`: số chủ đề hoàn thành trong phiên ≥ conditionValue
 ///   (conditionValue > 1 CHƯA hỗ trợ → bỏ qua, không ném lỗi).
-/// - `pronunciation` và conditionType lạ: bỏ qua (pronunciation sẽ được bổ
-///   sung ở P9 cùng logic và test của nó).
+/// - `pronunciation`: bestPronunciationScore (điểm phát âm tốt nhất trong phiên
+///   sau khi nghiệm) ≥ conditionValue.
+/// - conditionType lạ: bỏ qua, không ném lỗi.
 /// - Không trao trùng huy hiệu đã có; trả theo đúng thứ tự badges_master.
 class BadgeChecker {
   const BadgeChecker();
@@ -19,6 +20,7 @@ class BadgeChecker {
     required int totalWordsLearned,
     required int currentStreak,
     required int topicsCompletedInSession,
+    int bestPronunciationScore = 0,
   }) {
     final earned = <BadgeDefinition>[];
     for (final badge in badgeMaster) {
@@ -28,6 +30,7 @@ class BadgeChecker {
             totalWordsLearned: totalWordsLearned,
             currentStreak: currentStreak,
             topicsCompletedInSession: topicsCompletedInSession,
+            bestPronunciationScore: bestPronunciationScore,
           )) {
         earned.add(badge);
       }
@@ -40,6 +43,7 @@ class BadgeChecker {
     required int totalWordsLearned,
     required int currentStreak,
     required int topicsCompletedInSession,
+    required int bestPronunciationScore,
   }) {
     switch (badge.conditionType) {
       case 'words_learned':
@@ -49,8 +53,10 @@ class BadgeChecker {
       case 'topic_done':
         if (badge.conditionValue > 1) return false;
         return topicsCompletedInSession >= badge.conditionValue;
+      case 'pronunciation':
+        return bestPronunciationScore >= badge.conditionValue;
       default:
-        // pronunciation và conditionType lạ: bỏ qua, không ném lỗi.
+        // conditionType lạ: bỏ qua, không ném lỗi.
         return false;
     }
   }

@@ -84,21 +84,35 @@ class _PronunciationScreenState extends ConsumerState<PronunciationScreen>
     _syncWave(state);
 
     return TextScaleClamp(
-      child: Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              AppTopBar(
-                title: 'Luyện phát âm',
-                leading: IconButton(
-                  key: const Key('pronunciationBack'),
-                  icon: const Icon(Icons.arrow_back),
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  onPressed: () => popOrGo(context, '/home'),
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (bool didPop, Object? result) {
+          if (!didPop) {
+            ref.read(pronunciationControllerProvider.notifier).exitEarly();
+            if (context.mounted) popOrGo(context, '/home');
+          }
+        },
+        child: Scaffold(
+          body: SafeArea(
+            child: Column(
+              children: [
+                AppTopBar(
+                  title: 'Luyện phát âm',
+                  leading: IconButton(
+                    key: const Key('pronunciationBack'),
+                    icon: const Icon(Icons.arrow_back),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    onPressed: () {
+                      ref
+                          .read(pronunciationControllerProvider.notifier)
+                          .exitEarly();
+                      if (context.mounted) popOrGo(context, '/home');
+                    },
+                  ),
                 ),
-              ),
-              Expanded(child: _buildBody(state)),
-            ],
+                Expanded(child: _buildBody(state)),
+              ],
+            ),
           ),
         ),
       ),

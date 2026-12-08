@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:vocaboost_app/core/services/ml_kit_language_detection_service.dart';
 import 'package:vocaboost_app/core/utils/clock.dart';
 import 'package:vocaboost_app/features/auth/presentation/providers/auth_providers.dart';
+import 'package:vocaboost_app/features/learning/domain/session_summary.dart';
 import 'package:vocaboost_app/features/learning/domain/word_progress.dart';
 import 'package:vocaboost_app/features/learning/presentation/providers/learning_providers.dart';
 import 'package:vocaboost_app/features/learning/presentation/providers/quiz_providers.dart';
@@ -22,6 +23,7 @@ import 'package:vocaboost_app/features/vocabulary/presentation/providers/vocabul
 
 import '../../../helpers/fake_progress_repository.dart';
 import '../../../helpers/fake_pronunciation_services.dart';
+import '../../../helpers/fake_study_session_sink.dart';
 import '../../../helpers/fake_vocabulary_repositories.dart';
 
 final _t0 = DateTime.utc(2026, 12, 4, 8, 0);
@@ -99,6 +101,7 @@ Future<ProviderContainer> pumpPronunciation(
   FakeMlKitLanguageDetectionService? mlKit,
   RecordingTtsService? tts,
   GoRouter? router,
+  FakeStudySessionSink? sink,
 }) async {
   final events = <String>[];
   final sp = speech ?? GatedSpeechRecognitionService(events);
@@ -118,6 +121,7 @@ Future<ProviderContainer> pumpPronunciation(
       ttsServiceProvider.overrideWithValue(tt),
       speechRecognitionServiceProvider.overrideWithValue(sp),
       mlKitLanguageDetectionServiceProvider.overrideWithValue(mk),
+      studySessionSinkProvider.overrideWithValue(sink ?? FakeStudySessionSink()),
     ],
   );
   addTearDown(container.dispose);
@@ -705,6 +709,78 @@ void main() {
       await tester.tap(find.byKey(const Key('pronunciationGoHome')));
       await tester.pumpAndSettle();
       expect(router.state.matchedLocation, '/home');
+    });
+  });
+
+  group('PopScope & thoát (P9-4)', () {
+    testWidgets('back gọi exitEarly → sink.accept 1 lần (có ≥1 từ đã chấm)', (tester) async {
+      final speech = GatedSpeechRecognitionService(<String>[]);
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'mother',
+        confidence: 0.9,
+        hasConfidenceRating: true,
+      );
+      final sink = FakeStudySessionSink();
+      final router = _pronunciationRouter();
+      await pumpPronunciation(
+        tester,
+        router: router,
+        vocabs: [_v('w1', 'mother')],
+        progress: {'w1': _p('w1')},
+        speech: speech,
+        sink: sink,
+      );
+
+      await tester.tap(find.byKey(const Key('pronunciationMicReady')));
+      await _pumpUntil(tester, find.byKey(const Key('pronunciation-result')));
+
+      await tester.tap(find.byKey(const Key('pronunciationBack')));
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/home');
+      expect(sink.accepted, hasLength(1));
+      expect(sink.accepted.single.sessionType, SessionType.pronunciation);
+    });
+
+    testWidgets('bấm back hai lần liên tiếp → sink.accept chỉ được gọi 1 lần', (tester) async {
+      final speech = GatedSpeechRecognitionService(<String>[]);
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'mother',
+        confidence: 0.9,
+        hasConfidenceRating: true,
+      );
+      final sink = FakeStudySessionSink();
+      await pumpPronunciation(
+        tester,
+        vocabs: [_v('w1', 'mother')],
+        progress: {'w1': _p('w1')},
+        speech: speech,
+        sink: sink,
+      );
+
+      await tester.tap(find.byKey(const Key('pronunciationMicReady')));
+      await _pumpUntil(tester, find.byKey(const Key('pronunciation-result')));
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(sink.accepted, hasLength(1));
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(sink.accepted, hasLength(1));
+    });
+
+    testWidgets('thoát khi chưa chấm từ nào → không accept', (tester) async {
+      final sink = FakeStudySessionSink();
+      await pumpPronunciation(
+        tester,
+        vocabs: [_v('w1', 'mother')],
+        progress: {'w1': _p('w1')},
+        sink: sink,
+      );
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(sink.accepted, isEmpty);
     });
   });
 }

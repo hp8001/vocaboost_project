@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vocaboost_app/core/services/ml_kit_language_detection_service.dart';
 import 'package:vocaboost_app/core/utils/clock.dart';
 import 'package:vocaboost_app/features/auth/presentation/providers/auth_providers.dart';
+import 'package:vocaboost_app/features/learning/domain/session_summary.dart';
 import 'package:vocaboost_app/features/learning/domain/word_progress.dart';
 import 'package:vocaboost_app/features/learning/presentation/providers/learning_providers.dart';
 import 'package:vocaboost_app/features/learning/presentation/providers/quiz_providers.dart';
@@ -19,6 +20,7 @@ import 'package:vocaboost_app/features/vocabulary/presentation/providers/vocabul
 
 import '../../../helpers/fake_progress_repository.dart';
 import '../../../helpers/fake_pronunciation_services.dart';
+import '../../../helpers/fake_study_session_sink.dart';
 import '../../../helpers/fake_vocabulary_repositories.dart';
 
 final _t0 = DateTime.utc(2026, 12, 4, 8, 0);
@@ -62,10 +64,12 @@ void main() {
   late FakeMlKitLanguageDetectionService mlKit;
   late RecordingTtsService tts;
   late List<String> events;
+  late FakeStudySessionSink sessionSink;
 
   ProviderContainer makeContainer({
     List<Vocabulary>? vocabs,
     Map<String, WordProgress>? progress,
+    FakeStudySessionSink? sink,
   }) {
     events = [];
     vocabRepo = FakeVocabularyRepository(vocabularies: vocabs ?? const []);
@@ -73,6 +77,7 @@ void main() {
     speech = GatedSpeechRecognitionService(events);
     mlKit = FakeMlKitLanguageDetectionService();
     tts = RecordingTtsService(events);
+    sessionSink = sink ?? FakeStudySessionSink();
     return ProviderContainer(
       overrides: [
         authStateProvider.overrideWith((ref) => Stream.value('u1')),
@@ -83,6 +88,7 @@ void main() {
         ttsServiceProvider.overrideWithValue(tts),
         speechRecognitionServiceProvider.overrideWithValue(speech),
         mlKitLanguageDetectionServiceProvider.overrideWithValue(mlKit),
+        studySessionSinkProvider.overrideWithValue(sessionSink),
       ],
     );
   }
@@ -577,6 +583,159 @@ void main() {
 
       notifier.next();
       expect(container.read(pp).value, isA<PronunciationCompleted>());
+    });
+  });
+
+  group('P9-4: lưu điểm/XP/phiên pronunciation', () {
+    test('một lượt chấm thành công lưu savePronunciation với bestScore không hạ kỷ lục + confidence đúng', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1', score: 60)},
+      );
+      await initSession();
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'banana',
+        confidence: 0.9,
+        hasConfidenceRating: true,
+      );
+
+      await container.read(pp.notifier).startListening();
+
+      expect(progressRepo.pronunciationSaved, hasLength(1));
+      final saved = progressRepo.pronunciationSaved.single;
+      expect(saved.wordId, 'w1');
+      expect(saved.bestScore, 100.0); // max(100, 60) — không hạ kỷ lục
+      expect(saved.confidence, 0.9);
+    });
+
+    test('điểm mới thấp hơn kỷ lục → vẫn lưu nhưng KHÔNG hạ kỷ lục', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1', score: 90)},
+      );
+      await initSession();
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'zzz',
+        confidence: 0.85,
+        hasConfidenceRating: true,
+      );
+
+      await container.read(pp.notifier).startListening();
+
+      expect(progressRepo.pronunciationSaved, hasLength(1));
+      expect(progressRepo.pronunciationSaved.single.bestScore, 90.0);
+    });
+
+    test('lượt bị chặn confidence thấp → không tính, không lưu, không accept', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'banana',
+        confidence: 0.4,
+        hasConfidenceRating: true,
+      );
+
+      await container.read(pp.notifier).startListening();
+      container.read(pp.notifier).exitEarly();
+
+      expect(progressRepo.pronunciationSaved, isEmpty);
+      expect(sessionSink.accepted, isEmpty);
+    });
+
+    test('hoàn tất danh sách → sink.accept đúng 1 lần với summary đúng', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana'), v('w2', 'apple')],
+        progress: {
+          'w1': p('w1', score: 60),
+          'w2': p('w2', score: 50),
+        },
+      );
+      await initSession();
+      final notifier = container.read(pp.notifier);
+
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'apple',
+        confidence: 0.9,
+        hasConfidenceRating: true,
+      );
+      await notifier.startListening();
+      notifier.next();
+
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'banana',
+        confidence: 0.9,
+        hasConfidenceRating: true,
+      );
+      await notifier.startListening();
+      notifier.next();
+
+      expect(container.read(pp).value, isA<PronunciationCompleted>());
+      expect(sessionSink.accepted, hasLength(1));
+      final summary = sessionSink.accepted.single;
+      expect(summary.sessionType, SessionType.pronunciation);
+      expect(summary.wordsStudied, 2);
+      expect(summary.correctCount, 2);
+      expect(summary.incorrectCount, 0);
+      expect(summary.ratingCounts, isEmpty);
+      // w2: 50 (fair, 0) → 100 (excellent, 15) = 15; w1: 60 (fair, 0) → 100 = 15.
+      expect(summary.pronunciationXp, 30);
+      expect(summary.bestPronunciationScore, 100);
+      expect(summary.startedAt, _t0.toUtc());
+    });
+
+    test('exitEarly sau ≥1 từ đã chấm → accept 1 lần; sau đó không accept lần hai', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1', score: 60)},
+      );
+      await initSession();
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'banana',
+        confidence: 0.9,
+        hasConfidenceRating: true,
+      );
+      await container.read(pp.notifier).startListening();
+
+      container.read(pp.notifier).exitEarly();
+      expect(sessionSink.accepted, hasLength(1));
+      expect(sessionSink.accepted.single.wordsStudied, 1);
+
+      container.read(pp.notifier).exitEarly();
+      expect(sessionSink.accepted, hasLength(1));
+    });
+
+    test('exitEarly khi chưa có từ nào chấm → không accept', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1')},
+      );
+      await initSession();
+      container.read(pp.notifier).exitEarly();
+      expect(sessionSink.accepted, isEmpty);
+    });
+
+    test('exitEarly sau Completed → không accept lần hai', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1', score: 60)},
+      );
+      await initSession();
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'banana',
+        confidence: 0.9,
+        hasConfidenceRating: true,
+      );
+      await container.read(pp.notifier).startListening();
+      container.read(pp.notifier).next(); // → Completed + accept
+
+      expect(container.read(pp).value, isA<PronunciationCompleted>());
+      expect(sessionSink.accepted, hasLength(1));
+
+      container.read(pp.notifier).exitEarly();
+      expect(sessionSink.accepted, hasLength(1));
     });
   });
 }
