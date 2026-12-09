@@ -555,6 +555,13 @@ class _TempToolsSection extends StatelessWidget {
             variant: AppButtonVariant.outlined,
             onPressed: () => context.push('/badges'),
           ),
+          const SizedBox(height: 12),
+          // TODO(P11): chuyển sang Hồ sơ / tab điều hướng riêng.
+          AppButton(
+            label: 'Thống kê',
+            variant: AppButtonVariant.outlined,
+            onPressed: () => context.push('/stats'),
+          ),
         ],
       ),
     );

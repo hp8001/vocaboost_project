@@ -58,4 +58,28 @@ void main() {
 
     expect(router.state.matchedLocation, '/pronunciation');
   });
+
+  testWidgets('Home: bấm Thống kê (khu tạm) → /stats', (tester) async {
+    final router = GoRouter(
+      initialLocation: '/home',
+      routes: [
+        GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+        GoRoute(
+          path: '/stats',
+          builder: (_, _) => const Scaffold(body: Center(child: Text('STATS'))),
+        ),
+      ],
+    );
+
+    await pumpHome(tester, router: router, progress: FakeProgressRepository());
+
+    expect(inTempTools('Thống kê'), findsOneWidget);
+    await tester.ensureVisible(inTempTools('Thống kê'));
+    await tester.pumpAndSettle();
+    await tester.tap(inTempTools('Thống kê'));
+    await settle(tester);
+    await settle(tester);
+
+    expect(router.state.matchedLocation, '/stats');
+  });
 }
