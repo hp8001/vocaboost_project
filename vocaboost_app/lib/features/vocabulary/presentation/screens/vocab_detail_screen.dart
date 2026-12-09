@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_top_bar.dart';
 import '../../domain/offline_data_policy.dart';
 import '../../domain/vocabulary.dart';
 import '../providers/vocabulary_providers.dart';
+import '../../../learning/presentation/providers/learning_providers.dart';
 
 /// Chi tiết từ vựng — mẫu mặt sau thẻ L04: từ, IPA, từ loại, nghĩa,
 /// ví dụ song ngữ, nút nghe (flutter_tts en-US).
@@ -76,6 +77,7 @@ class _VocabDetailScreenState extends ConsumerState<VocabDetailScreen> {
 
     final topicAsync = ref.watch(topicByIdProvider(widget.topicId));
     final vocabAsync = ref.watch(vocabularyByIdProvider(widget.wordId));
+    final progressAsync = ref.watch(progressByTopicProvider(widget.topicId));
 
     final title = topicAsync.value?.nameVi ?? 'Từ vựng';
     final vocabulary = widget.vocabulary ?? vocabAsync.value;
@@ -102,6 +104,17 @@ class _VocabDetailScreenState extends ConsumerState<VocabDetailScreen> {
                           playing: _playing,
                           onSpeak: () => _toggleSpeak(vocabulary),
                         ),
+                        if (progressAsync.hasValue &&
+                            progressAsync.value?[widget.wordId] == null) ...[
+                          const SizedBox(height: 16),
+                          AppButton(
+                            label: 'Học từ này',
+                            expanded: true,
+                            onPressed: () => context.push(
+                              '/learn/${widget.topicId}/word/${widget.wordId}',
+                            ),
+                          ),
+                        ],
                       ],
                     )
                   : vocabAsync.when(

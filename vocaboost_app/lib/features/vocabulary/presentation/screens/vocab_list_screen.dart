@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/navigation_utils.dart';
+import '../../../../core/utils/clock.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_chip.dart';
@@ -18,23 +19,15 @@ import '../../domain/vocabulary.dart';
 import '../providers/vocabulary_providers.dart';
 
 /// Trạng thái lọc chip trên màn L13.
-enum VocabFilter { all, newWord, learning, review, mastered }
+enum VocabFilter { all, newWord, due, review, mastered }
 
 extension VocabFilterX on VocabFilter {
   String get label => switch (this) {
         VocabFilter.all => 'Tất cả',
         VocabFilter.newWord => 'Mới',
-        VocabFilter.learning => 'Đang học',
+        VocabFilter.due => 'Đến hạn',
         VocabFilter.review => 'Ôn lại',
         VocabFilter.mastered => 'Thuần thục',
-      };
-
-  WordProgressStatus? get status => switch (this) {
-        VocabFilter.all => null,
-        VocabFilter.newWord => WordProgressStatus.newWord,
-        VocabFilter.learning => WordProgressStatus.learning,
-        VocabFilter.review => WordProgressStatus.review,
-        VocabFilter.mastered => WordProgressStatus.mastered,
       };
 }
 
@@ -61,12 +54,34 @@ class _VocabListScreenState extends ConsumerState<VocabListScreen> {
   List<Vocabulary> _applyFilter(
     List<Vocabulary> all,
     Map<String, WordProgress> progress,
+    DateTime now,
   ) {
-    final status = _filter.status;
-    if (status == null) return all;
-    return all
-        .where((v) => WordProgressClassifier.classify(progress[v.id]) == status)
-        .toList();
+    return switch (_filter) {
+      VocabFilter.all => all,
+      VocabFilter.newWord => all
+          .where(
+            (v) =>
+                WordProgressClassifier.classify(progress[v.id]) ==
+                WordProgressStatus.newWord,
+          )
+          .toList(),
+      VocabFilter.due =>
+        all.where((v) => isDue(progress[v.id], now)).toList(),
+      VocabFilter.review => all
+          .where(
+            (v) =>
+                WordProgressClassifier.classify(progress[v.id]) ==
+                WordProgressStatus.review,
+          )
+          .toList(),
+      VocabFilter.mastered => all
+          .where(
+            (v) =>
+                WordProgressClassifier.classify(progress[v.id]) ==
+                WordProgressStatus.mastered,
+          )
+          .toList(),
+    };
   }
 
   @override
@@ -77,6 +92,7 @@ class _VocabListScreenState extends ConsumerState<VocabListScreen> {
     final topicAsync = ref.watch(topicByIdProvider(widget.topicId));
     final vocabAsync = ref.watch(vocabListProvider(widget.topicId));
     final progressAsync = ref.watch(progressByTopicProvider(widget.topicId));
+    final now = ref.watch(nowProvider)().toUtc();
 
     final title = topicAsync.value?.nameVi ?? 'Từ vựng';
     final total = topicAsync.value?.totalWords ?? vocabAsync.value?.length ?? 0;
@@ -142,6 +158,7 @@ class _VocabListScreenState extends ConsumerState<VocabListScreen> {
                   final filtered = _applyFilter(
                     vocabularies,
                     progressAsync.value ?? const {},
+                    now,
                   );
                   if (filtered.isEmpty) {
                     return _EmptyView(

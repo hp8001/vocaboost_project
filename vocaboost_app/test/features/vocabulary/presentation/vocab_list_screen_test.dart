@@ -22,13 +22,14 @@ WordProgress _progress({
   required String state,
   required double stability,
   int totalReviews = 3,
+  DateTime? nextReviewDate,
 }) =>
     WordProgress(
       wordId: wordId,
       topicId: 'family',
       stability: stability,
       difficulty: 5.0,
-      nextReviewDate: DateTime.utc(2026, 11, 30),
+      nextReviewDate: nextReviewDate ?? DateTime.utc(2026, 11, 30),
       lastReviewDate: DateTime.utc(2026, 11, 20),
       totalReviews: totalReviews,
       correctReviews: totalReviews,
@@ -125,9 +126,12 @@ void main() {
         ),
       );
 
-      // Mỗi nhãn xuất hiện 2 lần: 1 ở hàng chip lọc + 1 ở chip từng từ.
+      // Hàng chip lọc giờ là: Tất cả / Mới / Đến hạn / Ôn lại / Thuần thục.
+      // 'Đang học' chỉ còn ở chip từng dòng của w2 (state learning) — chip lọc
+      // 'Đang học' đã được thay bằng 'Đến hạn' (P10-2b).
       expect(find.text('Mới'), findsNWidgets(2));
-      expect(find.text('Đang học'), findsNWidgets(2));
+      expect(find.text('Đang học'), findsOneWidget);
+      expect(find.text('Đến hạn'), findsOneWidget);
       expect(find.text('Ôn lại'), findsNWidgets(2));
       expect(find.text('Thuần thục'), findsNWidgets(2));
     });
@@ -162,7 +166,13 @@ void main() {
               stability: 16,
               totalReviews: 3,
             ),
-            'w2': _progress(wordId: 'w2', state: 'learning', stability: 0.5),
+            // w2 có tiến độ và đã đến hạn (nextReviewDate quá khứ so với now).
+            'w2': _progress(
+              wordId: 'w2',
+              state: 'learning',
+              stability: 0.5,
+              nextReviewDate: DateTime.utc(2026, 11, 10),
+            ),
             'w3': _progress(wordId: 'w3', state: 'review', stability: 3),
           },
         ),
@@ -180,9 +190,19 @@ void main() {
       expect(find.text('brother'), findsNothing);
       expect(find.text('sister'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(AppChip, 'Đang học'));
+      // 'Đến hạn' phủ đủ 3 loại:
+      // - có progress và đến hạn (w2) → hiện
+      // - có progress nhưng chưa đến hạn (w1, w3) → không hiện
+      // - từ mới, chưa có progress (w4) → không hiện
+      await tester.tap(find.widgetWithText(AppChip, 'Đến hạn'));
       await tester.pumpAndSettle();
       expect(find.text('father'), findsOneWidget);
+      expect(find.text('mother'), findsNothing);
+      expect(find.text('brother'), findsNothing);
+      expect(find.text('sister'), findsNothing);
+
+      // Chip lọc 'Đang học' không còn tồn tại.
+      expect(find.widgetWithText(AppChip, 'Đang học'), findsNothing);
 
       await tester.tap(find.widgetWithText(AppChip, 'Ôn lại'));
       await tester.pumpAndSettle();

@@ -8,13 +8,14 @@ WordProgress _progress({
   required String state,
   required double stability,
   int totalReviews = 3,
+  DateTime? nextReviewDate,
 }) =>
     WordProgress(
       wordId: 'w1',
       topicId: 'family',
       stability: stability,
       difficulty: 5.0,
-      nextReviewDate: DateTime.utc(2026, 11, 30),
+      nextReviewDate: nextReviewDate ?? DateTime.utc(2026, 11, 30),
       lastReviewDate: DateTime.utc(2026, 11, 20),
       totalReviews: totalReviews,
       correctReviews: totalReviews,
@@ -93,6 +94,55 @@ void main() {
     test('hằng số ngưỡng mặc định: masteredStabilityDays = 7.0, masteredMinReviews = 2', () {
       expect(LearningConstants.masteredStabilityDays, 7.0);
       expect(LearningConstants.masteredMinReviews, 2);
+    });
+  });
+
+  group('isDue — đến hạn ôn tập (P10-2b)', () {
+    test('null → false (chưa có tiến độ)', () {
+      expect(isDue(null, DateTime.utc(2026, 11, 20)), isFalse);
+    });
+
+    test('nextReviewDate bằng now → true (đúng hạn)', () {
+      final now = DateTime.utc(2026, 11, 20, 8, 0);
+      expect(
+        isDue(
+          _progress(
+            state: 'review',
+            stability: 3,
+            nextReviewDate: now,
+          ),
+          now,
+        ),
+        isTrue,
+      );
+    });
+
+    test('nextReviewDate trước now → true (quá hạn)', () {
+      expect(
+        isDue(
+          _progress(
+            state: 'review',
+            stability: 3,
+            nextReviewDate: DateTime.utc(2026, 11, 10),
+          ),
+          DateTime.utc(2026, 11, 20),
+        ),
+        isTrue,
+      );
+    });
+
+    test('nextReviewDate sau now → false (chưa đến hạn)', () {
+      expect(
+        isDue(
+          _progress(
+            state: 'review',
+            stability: 3,
+            nextReviewDate: DateTime.utc(2026, 11, 30),
+          ),
+          DateTime.utc(2026, 11, 20),
+        ),
+        isFalse,
+      );
     });
   });
 }

@@ -450,4 +450,132 @@ void main() {
     expect(find.text('Tốt'), findsNothing);
     expect(find.text('Dễ'), findsNothing);
   });
+
+  group('Chế độ một từ (wordId) — P10-2b', () {
+    Future<void> pumpWordScreen(
+      WidgetTester tester, {
+      required String wordId,
+      FakeVocabularyRepository? vocab,
+      FakeProgressRepository? progress,
+      FakeStudySessionSink? sink,
+    }) async {
+      final router = GoRouter(
+        initialLocation: '/learn/family/word/$wordId',
+        routes: [
+          GoRoute(
+            path: '/learn/:topicId/word/:wordId',
+            builder: (context, state) => FlashcardScreen(
+              topicId: state.pathParameters['topicId']!,
+              wordId: state.pathParameters['wordId']!,
+            ),
+          ),
+          GoRoute(
+            path: '/topics/:topicId',
+            builder: (context, state) => const Scaffold(
+              body: Center(child: Text('TOPICS')),
+            ),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authStateProvider.overrideWith((ref) => Stream.value('u1')),
+            vocabularyRepositoryProvider.overrideWithValue(
+              vocab ??
+                  FakeVocabularyRepository(
+                    vocabularies: [
+                      makeVocabulary(id: 'w1', word: 'mother'),
+                      makeVocabulary(id: 'w2', word: 'father'),
+                    ],
+                  ),
+            ),
+            progressRepositoryProvider.overrideWithValue(
+              progress ?? FakeProgressRepository(),
+            ),
+            studySessionSinkProvider.overrideWithValue(
+              sink ?? FakeStudySessionSink(),
+            ),
+            nowProvider.overrideWithValue(
+              () => DateTime.utc(2026, 11, 20, 8, 0),
+            ),
+            ttsServiceProvider.overrideWithValue(FakeTtsService()),
+            topicRepositoryProvider.overrideWithValue(
+              FakeTopicRepository(topics: [makeTopic(nameVi: 'Gia đình')]),
+            ),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+    }
+
+    WordProgress storedOther(String wordId) => WordProgress(
+          wordId: wordId,
+          topicId: 'family',
+          stability: 5.0,
+          difficulty: 4.0,
+          nextReviewDate: DateTime.utc(2026, 12, 1),
+          lastReviewDate: DateTime.utc(2026, 11, 1),
+          totalReviews: 2,
+          correctReviews: 2,
+          state: 'review',
+          lastRating: 4,
+          pronunciationBestScore: 0,
+          isWeak: false,
+        );
+
+    testWidgets('hiển thị đúng từ duy nhất, không hiện từ khác', (tester) async {
+      await pumpWordScreen(tester, wordId: 'w2');
+      await settle(tester);
+
+      expect(find.text('father'), findsOneWidget);
+      expect(find.text('mother'), findsNothing);
+      expect(find.text('1/1'), findsOneWidget);
+    });
+
+    testWidgets('từ đã có progress → thông điệp rỗng một từ', (tester) async {
+      await pumpWordScreen(
+        tester,
+        wordId: 'w2',
+        progress: FakeProgressRepository(
+          progressByWord: {'w2': storedOther('w2')},
+        ),
+      );
+      await settle(tester);
+
+      expect(
+        find.text('Từ này đã được học hoặc không còn khả dụng.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('từ không tồn tại → thông điệp rỗng một từ', (tester) async {
+      await pumpWordScreen(tester, wordId: 'w99');
+      await settle(tester);
+
+      expect(
+        find.text('Từ này đã được học hoặc không còn khả dụng.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('học xong → Hoàn thành → Xong về /topics/family, sink wordsStudied=1', (tester) async {
+      final sink = FakeStudySessionSink();
+      await pumpWordScreen(tester, wordId: 'w2', sink: sink);
+      await settle(tester);
+
+      await tester.tap(find.text('father'));
+      await settleFlip(tester);
+      await tester.tap(find.text('Dễ'));
+      await settleFlip(tester);
+
+      expect(find.text('Hoàn thành phiên học'), findsOneWidget);
+      expect(sink.accepted, hasLength(1));
+      expect(sink.accepted.single.wordsStudied, 1);
+
+      await tester.tap(find.text('Xong'));
+      await settle(tester);
+      expect(find.text('TOPICS'), findsOneWidget);
+    });
+  });
 }

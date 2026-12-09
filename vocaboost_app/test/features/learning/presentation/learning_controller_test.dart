@@ -461,4 +461,157 @@ void main() {
       );
     });
   });
+
+  group('Chế độ một từ (learningWordControllerProvider / onlyWordId) — P10-2b', () {
+    Future<LearningState> waitForWordStateOn(
+      ProviderContainer c,
+      String wordId, {
+      bool Function(LearningState)? predicate,
+    }) async {
+      final pred = predicate ?? (s) => s is! LearningLoading;
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (DateTime.now().isBefore(deadline)) {
+        final state = c
+            .read(
+              learningWordControllerProvider(
+                (topicId: 'family', wordId: wordId),
+              ),
+            )
+            .value;
+        if (state != null && pred(state)) return state;
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      fail('Chờ trạng thái quá lâu.');
+    }
+
+    Future<LearningState> initWordSession(String wordId) async {
+      final sub = container.listen(
+        learningWordControllerProvider((topicId: 'family', wordId: wordId)),
+        (_, _) {},
+      );
+      addTearDown(sub.close);
+      return waitForWordStateOn(container, wordId);
+    }
+
+    LearningController wordNotifier(String wordId) => container.read(
+          learningWordControllerProvider(
+            (topicId: 'family', wordId: wordId),
+          ).notifier,
+        );
+
+    test('queue = đúng 1 từ khi từ active và chưa có progress', () async {
+      container = makeContainer();
+      addTearDown(container.dispose);
+
+      final state = activeOrFail(await initWordSession('w2'));
+      expect(state.queue.map((v) => v.id), ['w2']);
+      expect(state.total, 1);
+    });
+
+    test('từ đã có progress → LearningEmpty', () async {
+      container = makeContainer(progress: {'w2': storedProgress('w2')});
+      addTearDown(container.dispose);
+
+      expect(await initWordSession('w2'), isA<LearningEmpty>());
+    });
+
+    test('từ không active → LearningEmpty (bị lọc khỏi danh sách active)', () async {
+      container = makeContainer(
+        vocabularies: [
+          makeVocabulary(id: 'w1', word: 'mother'),
+          makeVocabulary(id: 'w2', word: 'father', isActive: false),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(await initWordSession('w2'), isA<LearningEmpty>());
+    });
+
+    test('từ không tồn tại trong chủ đề → LearningEmpty', () async {
+      container = makeContainer();
+      addTearDown(container.dispose);
+
+      expect(await initWordSession('w99'), isA<LearningEmpty>());
+    });
+
+    test('rate → save đúng wordId + sink wordsStudied = 1', () async {
+      container = makeContainer();
+      addTearDown(container.dispose);
+      await initWordSession('w2');
+
+      wordNotifier('w2').flipCard();
+      wordNotifier('w2').rate(3);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(progressRepo.saved.single.wordId, 'w2');
+      expect(progressRepo.saved.single.topicId, 'family');
+      expect(
+        container.read(learningWordControllerProvider((topicId: 'family', wordId: 'w2'))).value,
+        isA<LearningCompleted>(),
+      );
+      expect(sink.accepted, hasLength(1));
+      expect(sink.accepted.single.wordsStudied, 1);
+    });
+
+    test('từ mới cuối cùng trong chủ đề → topicCompleted true', () async {
+      container = makeContainer(progress: {'w1': storedProgress('w1')});
+      addTearDown(container.dispose);
+      await initWordSession('w2');
+
+      wordNotifier('w2').flipCard();
+      wordNotifier('w2').rate(3);
+      await Future<void>.delayed(Duration.zero);
+
+      final done =
+          container.read(learningWordControllerProvider((topicId: 'family', wordId: 'w2'))).value!
+              as LearningCompleted;
+      expect(done.summary.topicCompleted, isTrue);
+    });
+
+    test('thoát sớm khi chưa chấm → sink không nhận gì', () async {
+      container = makeContainer();
+      addTearDown(container.dispose);
+      await initWordSession('w2');
+
+      wordNotifier('w2').exitEarly();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(sink.accepted, isEmpty);
+    });
+
+    test('hai wordId khác nhau cùng topicId → hai controller độc lập', () async {
+      container = makeContainer();
+      addTearDown(container.dispose);
+
+      final sub1 = container.listen(
+        learningWordControllerProvider((topicId: 'family', wordId: 'w1')),
+        (_, _) {},
+      );
+      final sub2 = container.listen(
+        learningWordControllerProvider((topicId: 'family', wordId: 'w2')),
+        (_, _) {},
+      );
+      addTearDown(sub1.close);
+      addTearDown(sub2.close);
+
+      final s1 = activeOrFail(await waitForWordStateOn(container, 'w1'));
+      final s2 = activeOrFail(await waitForWordStateOn(container, 'w2'));
+      expect(s1.queue.map((v) => v.id), ['w1']);
+      expect(s2.queue.map((v) => v.id), ['w2']);
+
+      // Học xong w1 không ảnh hưởng phiên w2.
+      wordNotifier('w1').flipCard();
+      wordNotifier('w1').rate(3);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(
+        container.read(learningWordControllerProvider((topicId: 'family', wordId: 'w1'))).value,
+        isA<LearningCompleted>(),
+      );
+      expect(
+        container.read(learningWordControllerProvider((topicId: 'family', wordId: 'w2'))).value,
+        isA<LearningActive>(),
+      );
+    });
+  });
 }

@@ -102,6 +102,16 @@ final learningControllerProvider =
   (topicId) => LearningController(topicId),
 );
 
+/// Phiên học MỘT từ (route /learn/:topicId/word/:wordId) — dùng chung
+/// [LearningController] với `onlyWordId`. Khóa bằng record để tách biệt với
+/// phiên học cả chủ đề (không đổi kiểu khóa của [learningControllerProvider]).
+final learningWordControllerProvider = AsyncNotifierProvider.autoDispose.family<
+    LearningController,
+    LearningState,
+    ({String topicId, String wordId})>(
+  (arg) => LearningController(arg.topicId, onlyWordId: arg.wordId),
+);
+
 /// Trạng thái màn hình học (L04).
 sealed class LearningState {
   const LearningState();
@@ -154,9 +164,13 @@ class LearningCompleted extends LearningState {
 }
 
 class LearningController extends AsyncNotifier<LearningState> {
-  LearningController(this._topicId);
+  LearningController(this._topicId, {this.onlyWordId});
 
   final String _topicId;
+
+  /// Khi khác null: phiên chỉ học ĐÚNG từ này (học riêng từ màn chi tiết từ).
+  /// Chỉ hoạt động nếu từ còn active và CHƯA có tiến độ; ngược lại → LearningEmpty.
+  final String? onlyWordId;
 
   String? _uid;
   VocabularyRepository? _vocabularyRepository;
@@ -231,14 +245,29 @@ class LearningController extends AsyncNotifier<LearningState> {
       _activeIds = {for (final v in vocabularies) v.id};
       _progressedBeforeIds = progressByWord.keys.toSet();
 
-      // Hàng đợi = từ active chưa có tiến độ, tối đa newWordsPerSession,
-      // giữ thứ tự ổn định (repository đã sắp theo word).
+      // Hàng đợi: chế độ một từ → chỉ [từ đích] nếu còn active và CHƯA có
+      // tiến độ; ngược lại → LearningEmpty. Chế độ chủ đề → từ active chưa
+      // có tiến độ, tối đa newWordsPerSession, giữ thứ tự ổn định.
       final queue = <Vocabulary>[];
-      for (final v in vocabularies) {
-        if (!progressByWord.containsKey(v.id)) {
-          queue.add(v);
+      if (onlyWordId != null) {
+        Vocabulary? target;
+        for (final v in vocabularies) {
+          if (v.id == onlyWordId) {
+            target = v;
+            break;
+          }
         }
-        if (queue.length >= LearningConstants.newWordsPerSession) break;
+        if (target == null || progressByWord.containsKey(target.id)) {
+          return const LearningEmpty();
+        }
+        queue.add(target);
+      } else {
+        for (final v in vocabularies) {
+          if (!progressByWord.containsKey(v.id)) {
+            queue.add(v);
+          }
+          if (queue.length >= LearningConstants.newWordsPerSession) break;
+        }
       }
       if (queue.isEmpty) return const LearningEmpty();
       return LearningActive(

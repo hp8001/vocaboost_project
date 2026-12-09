@@ -110,6 +110,13 @@ abstract final class AppRouter {
           ),
         ),
         GoRoute(
+          path: '/learn/:topicId/word/:wordId',
+          builder: (context, state) => FlashcardScreen(
+            topicId: state.pathParameters['topicId']!,
+            wordId: state.pathParameters['wordId']!,
+          ),
+        ),
+        GoRoute(
           path: '/review',
           builder: (_, _) => const ReviewScreen(),
         ),

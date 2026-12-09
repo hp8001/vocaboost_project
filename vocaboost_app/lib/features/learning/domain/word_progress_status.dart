@@ -41,3 +41,12 @@ abstract final class WordProgressClassifier {
     };
   }
 }
+
+/// Trả về `true` nếu [progress] đã đến hạn ôn tập tại thời điểm [now]:
+/// từ ĐÃ có tiến độ VÀ `nextReviewDate ≤ now` — cùng ngữ nghĩa với `fetchDue`
+/// (isLessThanOrEqualTo) và `homeOverviewProvider` (!nextReviewDate.isAfter(now)).
+/// [now] nên là UTC (caller chuẩn hóa qua `nowProvider`); hàm tự `toUtc()` phòng thủ.
+bool isDue(WordProgress? progress, DateTime now) {
+  if (progress == null) return false;
+  return !progress.nextReviewDate.isAfter(now.toUtc());
+}

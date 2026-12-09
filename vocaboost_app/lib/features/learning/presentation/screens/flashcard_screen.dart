@@ -20,9 +20,13 @@ import '../widgets/vocab_cards.dart';
 /// TTS khởi tạo an toàn (lười, trong initState) và dừng khi rời màn hình
 /// (cùng mẫu VocabDetailScreen).
 class FlashcardScreen extends ConsumerStatefulWidget {
-  const FlashcardScreen({super.key, required this.topicId});
+  const FlashcardScreen({super.key, required this.topicId, this.wordId});
 
   final String topicId;
+
+  /// Khi khác null: phiên học riêng đúng từ này
+  /// (route /learn/:topicId/word/:wordId).
+  final String? wordId;
 
   @override
   ConsumerState<FlashcardScreen> createState() => _FlashcardScreenState();
@@ -51,6 +55,14 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
     super.dispose();
   }
 
+  /// Provider controller cho phiên hiện tại: chủ đề (mặc định) hoặc một từ.
+  AsyncNotifierProvider<LearningController, LearningState> get _controllerProvider =>
+      widget.wordId == null
+          ? learningControllerProvider(widget.topicId)
+          : learningWordControllerProvider(
+              (topicId: widget.topicId, wordId: widget.wordId!),
+            );
+
   Future<void> _toggleSpeak(String word) async {
     if (_playing) {
       await _tts.stop();
@@ -71,7 +83,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
   }
 
   void _handleBack() {
-    ref.read(learningControllerProvider(widget.topicId).notifier).exitEarly();
+    ref.read(_controllerProvider.notifier).exitEarly();
     if (!mounted) return;
     _leave(fallbackPath: '/topics/${widget.topicId}');
   }
@@ -80,7 +92,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final topicAsync = ref.watch(topicByIdProvider(widget.topicId));
-    final learningAsync = ref.watch(learningControllerProvider(widget.topicId));
+    final learningAsync = ref.watch(_controllerProvider);
     final title = topicAsync.value?.nameVi ?? 'Từ vựng';
     final active = learningAsync.value;
     final counter = active is LearningActive
@@ -120,9 +132,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
                     message: error is OfflineDataUnavailableException
                         ? 'Chưa có dữ liệu offline. Hãy kết nối mạng để tải.'
                         : 'Không thể tải phiên học.',
-                    onRetry: () => ref.invalidate(
-                      learningControllerProvider(widget.topicId),
-                    ),
+                    onRetry: () => ref.invalidate(_controllerProvider),
                   ),
                   data: (learning) => switch (learning) {
                     LearningLoading() =>
@@ -131,11 +141,12 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
                         message: error is OfflineDataUnavailableException
                             ? 'Chưa có dữ liệu offline. Hãy kết nối mạng để tải.'
                             : 'Không thể tải phiên học.',
-                        onRetry: () => ref.invalidate(
-                          learningControllerProvider(widget.topicId),
-                        ),
+                        onRetry: () => ref.invalidate(_controllerProvider),
                       ),
                     LearningEmpty() => _EmptyView(
+                        message: widget.wordId == null
+                            ? 'Bạn đã học hết từ mới trong chủ đề này.'
+                            : 'Từ này đã được học hoặc không còn khả dụng.',
                         onBack: () => _leave(
                           fallbackPath: '/topics/${widget.topicId}',
                         ),
@@ -173,7 +184,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
                   child: _FlipCard(
                     isFlipped: state.isFlipped,
                     onTap: () => ref
-                        .read(learningControllerProvider(widget.topicId).notifier)
+                        .read(_controllerProvider.notifier)
                         .flipCard(),
                     front: VocabCardFront(vocab: vocab, isSpeaking: _playing, onSpeak: () => _toggleSpeak(vocab.word)),
                     back: VocabCardBack(vocab: vocab, isSpeaking: _playing, onSpeak: () => _toggleSpeak(vocab.word)),
@@ -185,7 +196,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: RatingButtons(
                       onRate: (rating) => ref
-                          .read(learningControllerProvider(widget.topicId).notifier)
+                          .read(_controllerProvider.notifier)
                           .rate(rating),
                     ),
                   ),
@@ -314,8 +325,9 @@ class _ErrorView extends StatelessWidget {
 }
 
 class _EmptyView extends StatelessWidget {
-  const _EmptyView({required this.onBack});
+  const _EmptyView({required this.message, required this.onBack});
 
+  final String message;
   final VoidCallback onBack;
 
   @override
@@ -328,7 +340,7 @@ class _EmptyView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Bạn đã học hết từ mới trong chủ đề này.',
+              message,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
