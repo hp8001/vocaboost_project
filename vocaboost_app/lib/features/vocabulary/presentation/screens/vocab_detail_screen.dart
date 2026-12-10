@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/services/tts_service.dart';
@@ -113,6 +114,18 @@ class _VocabDetailScreenState extends ConsumerState<VocabDetailScreen> {
                             onPressed: () => context.push(
                               '/learn/${widget.topicId}/word/${widget.wordId}',
                             ),
+                          ),
+                        ],
+                        // P10-3: dòng 'Hạn ôn' hiện ở DƯỚI CÙNG nội dung cho MỌI
+                        // từ ĐÃ có tiến độ; từ mới/đang tải/lỗi → không hiện,
+                        // không crash.
+                        if (progressAsync.hasValue &&
+                            progressAsync.value?[widget.wordId] != null) ...[
+                          const SizedBox(height: 16),
+                          _DueDateRow(
+                            date: progressAsync
+                                .value![widget.wordId]!
+                                .nextReviewDate,
                           ),
                         ],
                       ],
@@ -226,6 +239,25 @@ class _SpeakerButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Dòng 'Hạn ôn: dd/MM/yyyy' (UTC+7) ở cuối nội dung màn chi tiết từ —
+/// hiện cho từ đã có tiến độ (P10-3).
+class _DueDateRow extends StatelessWidget {
+  const _DueDateRow({required this.date});
+
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Text(
+      'Hạn ôn: ${formatVietnamDate(date)}',
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
     );
   }
 }

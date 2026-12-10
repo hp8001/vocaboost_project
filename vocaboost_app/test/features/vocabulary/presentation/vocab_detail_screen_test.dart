@@ -210,4 +210,107 @@ void main() {
       expect(find.text('Học từ này'), findsNothing);
     });
   });
+
+  group('VocabDetailScreen — dòng "Hạn ôn" (P10-3)', () {
+    testWidgets('từ đã học → hiện Hạn ôn dd/MM/yyyy đúng UTC+7', (tester) async {
+      await pumpDetail(
+        tester,
+        progress: FakeProgressRepository(
+          progressByWord: {'w2': _storedProgress('w2')},
+        ),
+      );
+
+      expect(find.text('Hạn ôn: 01/12/2026'), findsOneWidget);
+      expect(find.text('Học từ này'), findsNothing);
+    });
+
+    testWidgets('biên 16:59Z → ngày VN cũ (27/11)', (tester) async {
+      await pumpDetail(
+        tester,
+        progress: FakeProgressRepository(
+          progressByWord: {
+            'w2': WordProgress(
+              wordId: 'w2',
+              topicId: 'family',
+              stability: 5,
+              difficulty: 4,
+              nextReviewDate: DateTime.utc(2026, 11, 27, 16, 59),
+              lastReviewDate: DateTime.utc(2026, 11, 1),
+              totalReviews: 2,
+              correctReviews: 2,
+              state: 'review',
+              lastRating: 4,
+              pronunciationBestScore: 90,
+              isWeak: false,
+            ),
+          },
+        ),
+      );
+
+      expect(find.text('Hạn ôn: 27/11/2026'), findsOneWidget);
+    });
+
+    testWidgets('biên 17:00Z → ngày VN hôm sau (28/11)', (tester) async {
+      await pumpDetail(
+        tester,
+        progress: FakeProgressRepository(
+          progressByWord: {
+            'w2': WordProgress(
+              wordId: 'w2',
+              topicId: 'family',
+              stability: 5,
+              difficulty: 4,
+              nextReviewDate: DateTime.utc(2026, 11, 27, 17, 0),
+              lastReviewDate: DateTime.utc(2026, 11, 1),
+              totalReviews: 2,
+              correctReviews: 2,
+              state: 'review',
+              lastRating: 4,
+              pronunciationBestScore: 90,
+              isWeak: false,
+            ),
+          },
+        ),
+      );
+
+      expect(find.text('Hạn ôn: 28/11/2026'), findsOneWidget);
+    });
+
+    testWidgets('từ mới (chưa progress) → không có dòng Hạn ôn, nút Học từ này là phần tử cuối', (tester) async {
+      await pumpDetail(tester);
+
+      expect(find.text('Hạn ôn:'), findsNothing);
+      expect(find.text('Học từ này'), findsOneWidget);
+
+      // Nút phải nằm DƯỚI nội dung thẻ từ (phần tử cuối của danh sách).
+      final wordDy = tester.getCenter(find.text('father')).dy;
+      final buttonDy = tester.getCenter(find.text('Học từ này')).dy;
+      expect(buttonDy, greaterThan(wordDy));
+    });
+
+    testWidgets('đang tải progress → không hiện dòng Hạn ôn', (tester) async {
+      final gated = _GatedProgressRepository()
+        ..progressByWord = {'w2': _storedProgress('w2')};
+      await pumpDetail(tester, progress: gated, settle: false);
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Hạn ôn:'), findsNothing);
+
+      gated.gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Hạn ôn: 01/12/2026'), findsOneWidget);
+    });
+
+    testWidgets('lỗi đọc progress → không hiện dòng Hạn ôn, màn không crash', (tester) async {
+      await pumpDetail(
+        tester,
+        progress: FakeProgressRepository(errorToThrow: Exception('boom')),
+      );
+
+      expect(find.text('Hạn ôn:'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
 }

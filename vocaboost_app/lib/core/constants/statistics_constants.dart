@@ -36,4 +36,8 @@ abstract final class StatisticsConstants {
 
   /// Bước nhãn trục ngày của LineChart khi xem 30 ngày (mỗi 5 ngày 1 nhãn).
   static const int lineChartDayLabelInterval30Days = 5;
+
+  /// Số chữ số thập phân khi hiển thị mức độ yếu (difficulty) trên màn L17
+  /// (vd `8,2`). Không rải số trong code (quy tắc dự án).
+  static const int weakWordDifficultyDigits = 1;
 }

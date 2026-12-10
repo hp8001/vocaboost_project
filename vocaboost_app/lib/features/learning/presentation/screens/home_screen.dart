@@ -562,6 +562,13 @@ class _TempToolsSection extends StatelessWidget {
             variant: AppButtonVariant.outlined,
             onPressed: () => context.push('/stats'),
           ),
+          const SizedBox(height: 12),
+          // TODO(P11): chuyển sang khu điều hướng riêng khi có Home thật.
+          AppButton(
+            label: 'Từ yếu',
+            variant: AppButtonVariant.outlined,
+            onPressed: () => context.push('/weak'),
+          ),
         ],
       ),
     );
