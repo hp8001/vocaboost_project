@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- flutter_local_notifications 23.0.4 (README): giữ tài nguyên icon thông báo
+     khi R8 thu nhỏ (release). Vì dùng @mipmap/ic_launcher làm icon mặc định
+     cho thông báo nên giữ luôn mipmap này. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/* , @mipmap/ic_launcher" />

@@ -15,6 +15,7 @@ import 'package:vocaboost_app/features/statistics/presentation/providers/stats_p
 import 'package:vocaboost_app/features/vocabulary/presentation/providers/vocabulary_providers.dart';
 
 import 'fake_progress_repository.dart';
+import 'fake_reminder.dart';
 import 'fake_study_session_reader.dart';
 import 'fake_study_session_sink.dart';
 import 'fake_today_learned_reader.dart';
@@ -87,6 +88,10 @@ Future<void> pumpHome(
   TodayLearnedReader? todayLearned,
   DateTime? firstSessionDate,
   bool hideProfile = false,
+  FakeReminderScheduler? reminderScheduler,
+  FakeReminderCoordinator? reminderCoordinator,
+  bool remindersEnabled = true,
+  bool reminderPermissionAsked = true,
 }) async {
   final r = router ?? homeRouter();
   await tester.pumpWidget(
@@ -108,6 +113,10 @@ Future<void> pumpHome(
         studySessionReaderProvider.overrideWithValue(
           FakeStudySessionReader(firstSessionDate: firstSessionDate),
         ),
+        reminderSchedulerProvider.overrideWithValue(reminderScheduler ?? FakeReminderScheduler()),
+        reminderCoordinatorProvider.overrideWithValue(reminderCoordinator ?? FakeReminderCoordinator()),
+        remindersEnabledProvider.overrideWith(() => ConstRemindersEnabled(remindersEnabled)),
+        reminderPermissionAskedProvider.overrideWith(() => ConstReminderPermissionAsked(reminderPermissionAsked)),
       ],
       child: MaterialApp.router(routerConfig: r),
     ),

@@ -18,6 +18,7 @@ import 'package:vocaboost_app/features/vocabulary/presentation/screens/topic_lis
 import 'package:vocaboost_app/main.dart';
 
 import '../../helpers/fake_auth_repository.dart';
+import '../../helpers/fake_reminder.dart';
 import '../../helpers/fake_progress_repository.dart';
 import '../../helpers/fake_vocabulary_repositories.dart';
 
@@ -184,6 +185,10 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           authRepositoryProvider.overrideWithValue(repo),
+          reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
+          reminderCoordinatorProvider.overrideWithValue(FakeReminderCoordinator()),
+          remindersEnabledProvider.overrideWith(() => ConstRemindersEnabled(true)),
+          reminderPermissionAskedProvider.overrideWith(() => ConstReminderPermissionAsked(true)),
           firestoreProvider.overrideWithValue(FakeFirebaseFirestore()),
         ],
       );

@@ -13,6 +13,9 @@ import 'core/utils/orientation_lock.dart';
 import 'core/widgets/text_scale_clamp.dart';
 import 'features/auth/presentation/providers/auth_providers.dart';
 import 'features/gamification/data/firestore_study_session_sink.dart';
+import 'features/gamification/data/reschedule_after_session_sink.dart';
+import 'features/gamification/presentation/providers/reminder_lifecycle_controller.dart';
+import 'features/gamification/presentation/providers/reminder_providers.dart';
 import 'features/learning/presentation/providers/learning_providers.dart';
 import 'features/profile/domain/user_profile.dart';
 import 'features/vocabulary/presentation/providers/vocabulary_providers.dart';
@@ -31,10 +34,21 @@ Future<void> main() async {
       // huy hiệu bằng một WriteBatch. Default của studySessionSinkProvider vẫn
       // là Noop (test cũ không đụng Firebase).
       studySessionSinkProvider.overrideWith(
-        (ref) => FirestoreStudySessionSink(
-          firestore: ref.watch(firestoreProvider),
-          currentUid: () => ref.read(authStateProvider).value,
-          now: ref.read(nowProvider),
+        (ref) => RescheduleAfterSessionSink(
+          inner: FirestoreStudySessionSink(
+            firestore: ref.watch(firestoreProvider),
+            currentUid: () => ref.read(authStateProvider).value,
+            now: ref.read(nowProvider),
+          ),
+          // P10-5: sau khi phiên đã ghi xong → reschedule nhắc học (best-effort,
+          // đọc hồ sơ MỚI từ Firestore — currentStreak/lastStudyDate mới).
+          onAccepted: () async {
+            final uid = ref.read(authStateProvider).value;
+            if (uid == null) return;
+            final coordinator = ref.read(reminderCoordinatorProvider);
+            final enabled = ref.read(remindersEnabledProvider);
+            await coordinator.reschedule(uid: uid, remindersEnabled: enabled);
+          },
         ),
       ),
     ],
@@ -81,9 +95,20 @@ class VocaBoostApp extends ConsumerWidget {
       }
     });
 
-    // Kích hoạt prefetch khi hồ sơ hợp lệ (throttle 24h nội bộ).
+    // Kích hoạt prefetch + reschedule nhắc học khi hồ sơ hợp lệ (ready, không
+    // isDisabled). Reschedule từ hồ sơ chỉ chạy MỘT lần/uid/mỗi lần mở app
+    // (dedupe bên trong ReminderLifecycleController); các lần sau do decorator
+    // sau phiên học (xem override studySessionSinkProvider).
     ref.listen(currentUserProfileProvider, (previous, next) {
       _attemptOfflinePrefetch(ref, next.value);
+      unawaited(ref.read(reminderLifecycleControllerProvider).onProfileChanged(next.value));
+    });
+
+    // Đăng xuất (uid non-null → null): hủy toàn bộ lịch nhắc.
+    ref.listen(authStateProvider, (previous, next) {
+      if (previous?.value != null && next.value == null) {
+        unawaited(ref.read(reminderLifecycleControllerProvider).onAuthChanged(null));
+      }
     });
 
     return MaterialApp.router(

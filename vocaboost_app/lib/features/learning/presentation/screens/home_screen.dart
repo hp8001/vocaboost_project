@@ -17,6 +17,10 @@ import '../../domain/topic_mastery.dart';
 import '../providers/home_goal_providers.dart';
 import '../providers/home_providers.dart';
 import '../widgets/home_progress_cards.dart';
+import '../../../../core/constants/reminder_constants.dart';
+import '../../../gamification/domain/reminder_coordinator.dart';
+import '../../../gamification/presentation/providers/reminder_lifecycle_controller.dart';
+import '../../../gamification/presentation/widgets/reminder_permission_gate.dart';
 
 /// L02 — Trang chủ thật (P8-3).
 ///
@@ -58,6 +62,30 @@ class HomeScreen extends ConsumerWidget {
       } catch (_) {
         // Best-effort: các provider đều bắt lỗi và trả trạng thái error.
       }
+    }
+  }
+
+  /// Nút 'Thông báo thử' (P10-5, TODO(P11)): đặt một thông báo thử sau
+  /// ReminderConstants.testReminderDelay và báo kết quả bằng SnackBar.
+  Future<void> _handleTestReminder(BuildContext context, WidgetRef ref) async {
+    try {
+      final outcome = await ref
+          .read(reminderLifecycleControllerProvider)
+          .showTestIn(ReminderConstants.testReminderDelay);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              outcome == ReminderTestOutcome.scheduled
+                  ? 'Đã đặt thông báo thử, sẽ hiện sau khoảng 10 giây (có thể trễ vài phút).'
+                  : 'Chưa có quyền nhận thông báo.',
+            ),
+          ),
+        );
+    } catch (_) {
+      // Best-effort: không làm sập Home.
     }
   }
 
@@ -126,6 +154,8 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         child: Column(
           children: [
+            // P10-5: tự hỏi xin quyền thông báo lần đầu vào Home (rỗng, không hiển thị).
+            const ReminderPermissionGate(),
             AppTopBar(
               title: 'Xin chào, $name',
               trailing: IconButton(
@@ -158,6 +188,7 @@ class HomeScreen extends ConsumerWidget {
                       _TempToolsSection(
                         onOpenRoute: (path) =>
                             _openProgressRoute(context, ref, path),
+                        onTestReminder: () => _handleTestReminder(context, ref),
                       ),
                     ],
                   ),
@@ -519,10 +550,16 @@ class _SuggestionCard extends StatelessWidget {
 }
 
 class _TempToolsSection extends StatelessWidget {
-  const _TempToolsSection({required this.onOpenRoute});
+  const _TempToolsSection({
+    required this.onOpenRoute,
+    required this.onTestReminder,
+  });
 
   /// Mở một route làm thay đổi tiến độ (sẽ làm mới Home khi quay về).
   final Future<void> Function(String path) onOpenRoute;
+
+  /// Nút 'Thông báo thử' (P10-5 — TODO(P11): chuyển sang cài đặt nhắc học).
+  final Future<void> Function() onTestReminder;
 
   @override
   Widget build(BuildContext context) {
@@ -586,6 +623,13 @@ class _TempToolsSection extends StatelessWidget {
             label: 'Từ yếu',
             variant: AppButtonVariant.outlined,
             onPressed: () => context.push('/weak'),
+          ),
+          const SizedBox(height: 12),
+          // TODO(P11): chuyển sang cài đặt nhắc học (P10-5: lối vào tạm).
+          AppButton(
+            label: 'Thông báo thử',
+            variant: AppButtonVariant.outlined,
+            onPressed: () => onTestReminder(),
           ),
         ],
       ),

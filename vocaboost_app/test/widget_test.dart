@@ -8,6 +8,7 @@ import 'package:vocaboost_app/features/profile/domain/user_profile.dart';
 import 'package:vocaboost_app/main.dart';
 
 import 'helpers/fake_auth_repository.dart';
+import 'helpers/fake_reminder.dart';
 
 UserProfile _profile({String role = 'learner', bool isDisabled = false}) {
   final now = DateTime.now().toUtc();
@@ -34,6 +35,10 @@ Widget _app(SharedPreferences prefs, FakeAuthRepository repo) {
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       authRepositoryProvider.overrideWithValue(repo),
+      reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
+      reminderCoordinatorProvider.overrideWithValue(FakeReminderCoordinator()),
+      remindersEnabledProvider.overrideWith(() => ConstRemindersEnabled(true)),
+      reminderPermissionAskedProvider.overrideWith(() => ConstReminderPermissionAsked(true)),
     ],
     child: const VocaBoostApp(),
   );

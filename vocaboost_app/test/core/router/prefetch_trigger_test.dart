@@ -8,6 +8,7 @@ import 'package:vocaboost_app/features/vocabulary/presentation/providers/vocabul
 import 'package:vocaboost_app/main.dart';
 
 import '../../helpers/fake_auth_repository.dart';
+import '../../helpers/fake_reminder.dart';
 import '../../helpers/fake_vocabulary_repositories.dart';
 
 UserProfile _profile({bool isDisabled = false}) {
@@ -41,6 +42,10 @@ Future<ProviderContainer> _pumpApp(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       authRepositoryProvider.overrideWithValue(repo),
+      reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
+      reminderCoordinatorProvider.overrideWithValue(FakeReminderCoordinator()),
+      remindersEnabledProvider.overrideWith(() => ConstRemindersEnabled(true)),
+      reminderPermissionAskedProvider.overrideWith(() => ConstReminderPermissionAsked(true)),
       topicRepositoryProvider.overrideWithValue(fakeTopics),
       vocabularyRepositoryProvider.overrideWithValue(fakeVocab),
     ],

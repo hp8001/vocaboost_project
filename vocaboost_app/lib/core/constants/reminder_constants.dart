@@ -22,4 +22,19 @@ abstract final class ReminderConstants {
 
   /// Id cố định của nhắc giữ streak (tối đa 1 cái).
   static const int streakReminderId = 9000;
+
+  // ── P10-5: kênh + nút thử ──────────────────────────────────────────
+
+  /// Android notification channel id cho nhắc học.
+  static const String notificationChannelId = 'study_reminders';
+
+  /// Tên kênh hiển thị trong cài đặt hệ thống.
+  static const String notificationChannelName = 'Nhắc học';
+
+  /// Id của thông báo thử (nút 'Thông báo thử' — TODO(P11)): dùng id riêng
+  /// để không đụng các id nhắc thật.
+  static const int testReminderId = 9999;
+
+  /// Số giây chờ trước khi hiện thông báo thử.
+  static const Duration testReminderDelay = Duration(seconds: 10);
 }

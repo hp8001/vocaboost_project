@@ -12,6 +12,7 @@ import 'package:vocaboost_app/features/vocabulary/presentation/providers/vocabul
 import 'package:vocaboost_app/main.dart';
 
 import '../../helpers/fake_auth_repository.dart';
+import '../../helpers/fake_reminder.dart';
 import '../../helpers/fake_pronunciation_services.dart';
 
 UserProfile _profile({String uid = 'u1', String role = 'learner'}) {
@@ -44,6 +45,10 @@ Future<ProviderContainer> _pumpApp(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       authRepositoryProvider.overrideWithValue(repo),
+      reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
+      reminderCoordinatorProvider.overrideWithValue(FakeReminderCoordinator()),
+      remindersEnabledProvider.overrideWith(() => ConstRemindersEnabled(true)),
+      reminderPermissionAskedProvider.overrideWith(() => ConstReminderPermissionAsked(true)),
       // Override các service phát âm bằng fake để tránh đụng plugin native khi
       // PronunciationScreen (màn /pronunciation) được mount trong widget test.
       ttsServiceProvider.overrideWithValue(RecordingTtsService(<String>[])),

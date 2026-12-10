@@ -9,6 +9,7 @@ import 'package:vocaboost_app/features/profile/domain/user_profile.dart';
 import 'package:vocaboost_app/main.dart';
 
 import '../../helpers/fake_auth_repository.dart';
+import '../../helpers/fake_reminder.dart';
 
 UserProfile _profile({String uid = 'u1', String role = 'learner'}) {
   final now = DateTime.now().toUtc();
@@ -39,6 +40,10 @@ Future<ProviderContainer> _pumpApp(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       authRepositoryProvider.overrideWithValue(repo),
+      reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
+      reminderCoordinatorProvider.overrideWithValue(FakeReminderCoordinator()),
+      remindersEnabledProvider.overrideWith(() => ConstRemindersEnabled(true)),
+      reminderPermissionAskedProvider.overrideWith(() => ConstReminderPermissionAsked(true)),
       firestoreProvider.overrideWithValue(FakeFirebaseFirestore()),
     ],
   );

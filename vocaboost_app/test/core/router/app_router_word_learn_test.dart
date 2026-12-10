@@ -10,6 +10,7 @@ import 'package:vocaboost_app/features/vocabulary/presentation/providers/vocabul
 import 'package:vocaboost_app/main.dart';
 
 import '../../helpers/fake_auth_repository.dart';
+import '../../helpers/fake_reminder.dart';
 import '../../helpers/fake_tts_service.dart';
 
 UserProfile _profile({String uid = 'u1', String role = 'learner'}) {
@@ -42,6 +43,10 @@ Future<ProviderContainer> _pumpApp(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       authRepositoryProvider.overrideWithValue(repo),
+      reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
+      reminderCoordinatorProvider.overrideWithValue(FakeReminderCoordinator()),
+      remindersEnabledProvider.overrideWith(() => ConstRemindersEnabled(true)),
+      reminderPermissionAskedProvider.overrideWith(() => ConstReminderPermissionAsked(true)),
       if (useFakeFirestore)
         firestoreProvider.overrideWithValue(FakeFirebaseFirestore()),
       // Router test chỉ xác minh điều hướng — giả lập TTS để tránh
