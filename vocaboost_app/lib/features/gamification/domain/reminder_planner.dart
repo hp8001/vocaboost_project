@@ -78,7 +78,10 @@ class ReminderPlanner {
 
   /// Nhắc "từ đến hạn": với mỗi ngày VN offset 0..(horizon-1),
   /// count = số nextReviewDate < đầu ngày kế tiếp (từ quá hạn dồn vào
-  /// mọi ngày). Nếu count > 0 và giờ phát (08:00) > now → thêm 1 nhắc.
+  /// mọi ngày). Nếu count > 0 và giờ phát (08:00) > now → LUÔN thêm
+  /// 1 nhắc: nhắc mỗi sáng khi còn từ cần ôn, tối đa
+  /// reminderHorizonDays ngày; ngày hôm nay nếu đã qua 08:00 thì không
+  /// nhắc hôm nay.
   List<PlannedReminder> planDueReminders({
     required DateTime now,
     required List<DateTime> dueDates,
@@ -88,7 +91,6 @@ class ReminderPlanner {
     final normalizedDue = [for (final d in dueDates) d.toUtc()];
 
     final result = <PlannedReminder>[];
-    int? lastAnnouncedCount;
     for (var offset = 0;
         offset < ReminderConstants.reminderHorizonDays;
         offset++) {
@@ -98,17 +100,10 @@ class ReminderPlanner {
         if (d.isBefore(dayStart.add(const Duration(days: 1)))) count++;
       }
       if (count == 0) continue;
-      // Chỉ thêm nhắc khi count dồn tích TĂNG so với nhắc đã thông báo
-      // (tránh spam cùng một nội dung mỗi ngày; ngày đã qua giờ phát
-      // không được tính là "đã thông báo").
-      if (lastAnnouncedCount != null && count <= lastAnnouncedCount) {
-        continue;
-      }
       final fireAt = dayStart.add(
         Duration(hours: ReminderConstants.dueReminderHour),
       );
       if (!fireAt.isAfter(nowUtc)) continue;
-      lastAnnouncedCount = count;
       result.add(
         PlannedReminder(
           id: ReminderConstants.dueReminderBaseId + offset,

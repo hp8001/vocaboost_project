@@ -66,38 +66,69 @@ void main() {
       expect(result, isEmpty);
     });
 
-    test('now 07:00 + từ quá hạn → nhắc hôm nay 08:00 đúng N', () {
+    test('quá hạn + now 07:00 → đủ 7 nhắc (ngày 0..6) cùng N', () {
       final result = planner.planDueReminders(
         now: _vn(_todayVn, 7),
         dueDates: [_vn(DateTime.utc(2026, 10, 1), 0)],
       );
-      expect(result.length, 1);
-      expect(result.single.id, ReminderConstants.dueReminderBaseId);
-      expect(result.single.scheduledAt, _vn(_todayVn, 8));
-      expect(result.single.body,
-          'Hôm nay có 1 từ cần ôn. Ôn ngay để không quên nhé!');
+      // Nhắc mỗi sáng 08:00 trong horizon: count dồn tích = 1 cho mọi ngày.
+      expect(result.length, ReminderConstants.reminderHorizonDays);
+      for (var offset = 0;
+          offset < ReminderConstants.reminderHorizonDays;
+          offset++) {
+        expect(result[offset].id, ReminderConstants.dueReminderBaseId + offset);
+        expect(
+          result[offset].scheduledAt,
+          _vn(DateTime.utc(2026, 12, 11 + offset), 8),
+        );
+        expect(
+          result[offset].body,
+          'Hôm nay có 1 từ cần ôn. Ôn ngay để không quên nhé!',
+        );
+      }
     });
 
-    test('now 09:00 → không nhắc hôm nay nhưng nhắc ngày mai với số dồn', () {
+    test('now 09:00 → không nhắc hôm nay, nhắc 6 ngày tiếp theo (N=1)', () {
       final result = planner.planDueReminders(
         now: _vn(_todayVn, 9),
         dueDates: [_vn(DateTime.utc(2026, 10, 1), 0)],
       );
-      expect(result.length, 1);
-      expect(result.single.id, ReminderConstants.dueReminderBaseId + 1);
-      expect(result.single.scheduledAt, _vn(DateTime.utc(2026, 12, 12), 8));
-      expect(result.single.body,
-          'Hôm nay có 1 từ cần ôn. Ôn ngay để không quên nhé!');
+      // 08:00 hôm nay đã qua → bỏ ngày 0; các ngày 1..6 vẫn nhắc.
+      expect(result.length, ReminderConstants.reminderHorizonDays - 1);
+      for (var offset = 1;
+          offset < ReminderConstants.reminderHorizonDays;
+          offset++) {
+        expect(result[offset - 1].id,
+            ReminderConstants.dueReminderBaseId + offset);
+        expect(
+          result[offset - 1].scheduledAt,
+          _vn(DateTime.utc(2026, 12, 11 + offset), 8),
+        );
+        expect(
+          result[offset - 1].body,
+          'Hôm nay có 1 từ cần ôn. Ôn ngay để không quên nhé!',
+        );
+      }
     });
 
-    test('từ đến hạn ngày mai 14:00 → chỉ nhắc ngày mai', () {
+    test('từ đến hạn ngày mai → nhắc từ ngày mai đến hết horizon (N=1)', () {
       final result = planner.planDueReminders(
         now: _vn(_todayVn, 7),
         dueDates: [_vn(DateTime.utc(2026, 12, 12), 14)],
       );
-      expect(result.length, 1);
-      expect(result.single.id, ReminderConstants.dueReminderBaseId + 1);
-      expect(result.single.scheduledAt, _vn(DateTime.utc(2026, 12, 12), 8));
+      // Ngày 0 count = 0 (chưa đến hạn); từ ngày 1 count = 1 → nhắc.
+      expect(result.length, ReminderConstants.reminderHorizonDays - 1);
+      expect(result.first.id, ReminderConstants.dueReminderBaseId + 1);
+      expect(
+        result.first.scheduledAt,
+        _vn(DateTime.utc(2026, 12, 12), 8),
+      );
+      for (final r in result) {
+        expect(
+          r.body,
+          'Hôm nay có 1 từ cần ôn. Ôn ngay để không quên nhé!',
+        );
+      }
     });
 
     test('dồn tích đúng qua các ngày, kể cả từ quá hạn vài tháng', () {
@@ -109,19 +140,23 @@ void main() {
           _vn(DateTime.utc(2026, 12, 13), 5), // ngày +2
         ],
       );
-      expect(result.length, 3);
-      expect(result[0].id, ReminderConstants.dueReminderBaseId);
-      expect(result[0].scheduledAt, _vn(_todayVn, 8));
-      expect(result[0].body,
-          'Hôm nay có 1 từ cần ôn. Ôn ngay để không quên nhé!');
-      expect(result[1].id, ReminderConstants.dueReminderBaseId + 1);
-      expect(result[1].scheduledAt, _vn(DateTime.utc(2026, 12, 12), 8));
-      expect(result[1].body,
-          'Hôm nay có 2 từ cần ôn. Ôn ngay để không quên nhé!');
-      expect(result[2].id, ReminderConstants.dueReminderBaseId + 2);
-      expect(result[2].scheduledAt, _vn(DateTime.utc(2026, 12, 13), 8));
-      expect(result[2].body,
-          'Hôm nay có 3 từ cần ôn. Ôn ngay để không quên nhé!');
+      // N dồn tích: 1, 2, 3, 3, 3, 3, 3 — đủ 7 nhắc.
+      final expectedN = [1, 2, 3, 3, 3, 3, 3];
+      expect(result.length, ReminderConstants.reminderHorizonDays);
+      for (var offset = 0;
+          offset < ReminderConstants.reminderHorizonDays;
+          offset++) {
+        expect(result[offset].id, ReminderConstants.dueReminderBaseId + offset);
+        expect(
+          result[offset].scheduledAt,
+          _vn(DateTime.utc(2026, 12, 11 + offset), 8),
+        );
+        expect(
+          result[offset].body,
+          'Hôm nay có ${expectedN[offset]} từ cần ôn. '
+          'Ôn ngay để không quên nhé!',
+        );
+      }
     });
 
     test('biên ngày VN: 16:59:59Z và 17:00:00Z thuộc 2 ngày khác nhau', () {
@@ -132,25 +167,42 @@ void main() {
           DateTime.utc(2026, 12, 10, 17, 0, 0), // VN 12-11 00:00:00
         ],
       );
-      expect(result.length, 2);
-      expect(result[0].id, ReminderConstants.dueReminderBaseId);
-      expect(result[0].scheduledAt, _vn(DateTime.utc(2026, 12, 10), 8));
-      expect(result[0].body,
-          'Hôm nay có 1 từ cần ôn. Ôn ngay để không quên nhé!');
-      expect(result[1].id, ReminderConstants.dueReminderBaseId + 1);
-      expect(result[1].scheduledAt, _vn(DateTime.utc(2026, 12, 11), 8));
-      expect(result[1].body,
-          'Hôm nay có 2 từ cần ôn. Ôn ngay để không quên nhé!');
+      // N dồn tích: 1, 2, 2, ... — từ trước nửa đêm chỉ tính vào ngày 12-10,
+      // từ sau nửa đêm cộng vào từ ngày 12-11 trở đi.
+      final expectedN = [1, 2, 2, 2, 2, 2, 2];
+      expect(result.length, ReminderConstants.reminderHorizonDays);
+      expect(result.first.scheduledAt, _vn(DateTime.utc(2026, 12, 10), 8));
+      for (var offset = 0;
+          offset < ReminderConstants.reminderHorizonDays;
+          offset++) {
+        expect(result[offset].id, ReminderConstants.dueReminderBaseId + offset);
+        expect(
+          result[offset].scheduledAt,
+          _vn(DateTime.utc(2026, 12, 10 + offset), 8),
+        );
+        expect(
+          result[offset].body,
+          'Hôm nay có ${expectedN[offset]} từ cần ôn. '
+          'Ôn ngay để không quên nhé!',
+        );
+      }
     });
 
-    test('đúng 08:00:00 vẫn tính trong ngày đó', () {
+    test('từ đến hạn đúng 08:00 ngày D → nhắc đầu tiên là ngày D', () {
       final result = planner.planDueReminders(
         now: _vn(_todayVn, 7),
         dueDates: [_vn(_todayVn, 8)],
       );
-      expect(result.length, 1);
-      expect(result.single.id, ReminderConstants.dueReminderBaseId);
-      expect(result.single.scheduledAt, _vn(_todayVn, 8));
+      expect(result.length, ReminderConstants.reminderHorizonDays);
+      // Nhắc đầu tiên là ngày hôm nay (D), không phải D+1.
+      expect(result.first.id, ReminderConstants.dueReminderBaseId);
+      expect(result.first.scheduledAt, _vn(_todayVn, 8));
+      for (final r in result) {
+        expect(
+          r.body,
+          'Hôm nay có 1 từ cần ôn. Ôn ngay để không quên nhé!',
+        );
+      }
     });
 
     test('từ đến hạn ngày thứ 7 (ngoài horizon) → không nhắc', () {
@@ -161,14 +213,42 @@ void main() {
       expect(result, isEmpty);
     });
 
-    test('giờ phát ≤ now → không nhắc hôm nay', () {
+    test('giờ phát ≤ now → không nhắc hôm nay, nhắc 6 ngày sau', () {
       final result = planner.planDueReminders(
         now: _vn(_todayVn, 8),
         dueDates: [_vn(DateTime.utc(2026, 10, 1), 0)],
       );
-      expect(result.length, 1);
-      expect(result.single.id, ReminderConstants.dueReminderBaseId + 1);
-      expect(result.single.scheduledAt, _vn(DateTime.utc(2026, 12, 12), 8));
+      // 08:00 hôm nay không > now → bỏ ngày 0; các ngày 1..6 vẫn nhắc.
+      expect(result.length, ReminderConstants.reminderHorizonDays - 1);
+      expect(result.first.id, ReminderConstants.dueReminderBaseId + 1);
+      expect(
+        result.first.scheduledAt,
+        _vn(DateTime.utc(2026, 12, 12), 8),
+      );
+    });
+
+    test('từ chỉ đến hạn ngày thứ 3 → nhắc từ ngày 3 đến ngày 6 (N dồn)', () {
+      final result = planner.planDueReminders(
+        now: _vn(_todayVn, 7),
+        dueDates: [_vn(DateTime.utc(2026, 12, 14), 10)],
+      );
+      // Các ngày 0..2 count = 0 (chưa đến hạn); từ ngày 3 count = 1
+      // → nhắc 4 ngày cuối (offset 3..6), id = base + offset.
+      expect(result.length, 4);
+      for (var offset = 3;
+          offset < ReminderConstants.reminderHorizonDays;
+          offset++) {
+        expect(result[offset - 3].id,
+            ReminderConstants.dueReminderBaseId + offset);
+        expect(
+          result[offset - 3].scheduledAt,
+          _vn(DateTime.utc(2026, 12, 11 + offset), 8),
+        );
+        expect(
+          result[offset - 3].body,
+          'Hôm nay có 1 từ cần ôn. Ôn ngay để không quên nhé!',
+        );
+      }
     });
   });
 
@@ -315,8 +395,9 @@ void main() {
       }
     });
 
-    test('tổng ≤ horizon + 1 (7 nhắc từ + 1 streak)', () {
-      // Một từ đến hạn mỗi ngày VN trong horizon → count tăng dần 1..7
+    test('gộp 7 nhắc từ + 1 streak → đúng 8 nhắc, id không trùng, sắp theo scheduledAt',
+        () {
+      // Một từ đến hạn mỗi ngày VN trong horizon → count dồn tích 1..7
       // → đủ 7 nhắc từ + 1 nhắc streak = 8 (chạm trần).
       final duePerDay = [
         for (var k = 0; k < ReminderConstants.reminderHorizonDays; k++)
@@ -332,7 +413,18 @@ void main() {
         result.length,
         lessThanOrEqualTo(ReminderConstants.reminderHorizonDays + 1),
       );
+      // Độ dài chính xác: 7 nhắc từ + 1 nhắc streak = 8.
       expect(result.length, 8);
+      // Id không trùng.
+      final ids = result.map((r) => r.id).toSet();
+      expect(ids.length, result.length);
+      // Sắp theo scheduledAt tăng dần (hòa theo id).
+      for (var i = 0; i < result.length - 1; i++) {
+        final cmp =
+            result[i].scheduledAt.compareTo(result[i + 1].scheduledAt);
+        expect(cmp < 0 || (cmp == 0 && result[i].id < result[i + 1].id),
+            isTrue);
+      }
     });
 
     test('gộp đủ cả nhắc từ lẫn nhắc streak, hòa theo id', () {
@@ -346,13 +438,23 @@ void main() {
         result.map((r) => r.kind),
         containsAll([ReminderKind.due, ReminderKind.streak]),
       );
-      // Nhắc từ hôm nay 08:00 (id base) trước nhắc streak ngày mai 20:00.
+      // Nhắc từ hôm nay 08:00 (id base) là phần tử đầu tiên.
       expect(result.first.kind, ReminderKind.due);
-      expect(result.last.kind, ReminderKind.streak);
       expect(result.first.scheduledAt, _vn(_todayVn, 8));
-      expect(result.last.scheduledAt, _vn(DateTime.utc(2026, 12, 12), 20));
       expect(result.first.id, ReminderConstants.dueReminderBaseId);
-      expect(result.last.id, ReminderConstants.streakReminderId);
+      // Nhắc streak duy nhất ở ngày mai 20:00, nằm giữa nhắc từ ngày 1 và 2.
+      final streakIndices = [
+        for (var i = 0; i < result.length; i++)
+          if (result[i].kind == ReminderKind.streak) i,
+      ];
+      expect(streakIndices.length, 1);
+      final streak = result[streakIndices.single];
+      expect(streak.id, ReminderConstants.streakReminderId);
+      expect(streak.scheduledAt, _vn(DateTime.utc(2026, 12, 12), 20));
+      expect(result[streakIndices.single - 1].id,
+          ReminderConstants.dueReminderBaseId + 1);
+      expect(result[streakIndices.single + 1].id,
+          ReminderConstants.dueReminderBaseId + 2);
     });
   });
 
@@ -366,12 +468,14 @@ void main() {
           _vn(DateTime.utc(2026, 12, 13), 5),
         ],
       );
+      // Đủ 7 nhắc (ngày 0..6), id = base + offset.
       expect(
         result.map((r) => r.id).toList(),
         [
-          ReminderConstants.dueReminderBaseId,
-          ReminderConstants.dueReminderBaseId + 1,
-          ReminderConstants.dueReminderBaseId + 2,
+          for (var offset = 0;
+              offset < ReminderConstants.reminderHorizonDays;
+              offset++)
+            ReminderConstants.dueReminderBaseId + offset,
         ],
       );
     });
