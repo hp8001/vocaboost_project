@@ -16,6 +16,7 @@ import '../../domain/average_pronunciation.dart';
 import '../../domain/study_forecast.dart';
 import '../../domain/study_session.dart';
 import '../../domain/study_session_reader.dart';
+import '../../domain/study_target_progress.dart';
 import '../../domain/topic_accuracy.dart';
 import '../../domain/words_per_day.dart';
 
@@ -135,13 +136,15 @@ final statsOverviewProvider = FutureProvider.autoDispose<StatsOverview>((ref) as
     final activeVocabs = results[3] as List<Vocabulary>;
     final activeTopics = results[4] as List<Topic>;
 
-    final activeTopicIds = {for (final t in activeTopics) t.id};
-    final activeWords =
-        activeVocabs.where((v) => activeTopicIds.contains(v.topicId)).toList();
-    final activeWordIds = {for (final v in activeWords) v.id};
-    final targetWords = activeWords.length;
-    final learned = progress.where((p) => activeWordIds.contains(p.wordId)).length;
+    final target = computeStudyTargetProgress(
+      progress: progress,
+      activeVocabs: activeVocabs,
+      activeTopics: activeTopics,
+    );
+    final targetWords = target.targetWords;
+    final learned = target.learnedWords;
 
+    final activeTopicIds = {for (final t in activeTopics) t.id};
     final topicAccuracy = TopicAccuracyEngine.accuracyByTopic(
       progress: progress,
       activeTopicIds: activeTopicIds,

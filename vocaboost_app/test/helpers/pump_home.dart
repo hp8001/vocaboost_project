@@ -6,13 +6,18 @@ import 'package:go_router/go_router.dart';
 import 'package:vocaboost_app/core/utils/clock.dart';
 import 'package:vocaboost_app/core/widgets/app_bottom_nav.dart';
 import 'package:vocaboost_app/features/auth/presentation/providers/auth_providers.dart';
+import 'package:vocaboost_app/features/gamification/data/firestore_today_learned_reader.dart';
+import 'package:vocaboost_app/features/learning/presentation/providers/home_goal_providers.dart';
 import 'package:vocaboost_app/features/learning/presentation/providers/learning_providers.dart';
 import 'package:vocaboost_app/features/learning/presentation/screens/home_screen.dart';
 import 'package:vocaboost_app/features/profile/domain/user_profile.dart';
+import 'package:vocaboost_app/features/statistics/presentation/providers/stats_providers.dart';
 import 'package:vocaboost_app/features/vocabulary/presentation/providers/vocabulary_providers.dart';
 
 import 'fake_progress_repository.dart';
+import 'fake_study_session_reader.dart';
 import 'fake_study_session_sink.dart';
+import 'fake_today_learned_reader.dart';
 import 'fake_tts_service.dart';
 import 'fake_vocabulary_repositories.dart';
 
@@ -79,6 +84,9 @@ Future<void> pumpHome(
   FakeVocabularyRepository? vocab,
   FakeProgressRepository? progress,
   DateTime Function()? now,
+  TodayLearnedReader? todayLearned,
+  DateTime? firstSessionDate,
+  bool hideProfile = false,
 }) async {
   final r = router ?? homeRouter();
   await tester.pumpWidget(
@@ -86,7 +94,7 @@ Future<void> pumpHome(
       overrides: [
         authStateProvider.overrideWith((ref) => Stream.value('u1')),
         currentUserProfileProvider.overrideWith(
-          (ref) => Stream.value(profile ?? makeHomeProfile()),
+          (ref) => Stream.value(hideProfile ? null : (profile ?? makeHomeProfile())),
         ),
         topicRepositoryProvider.overrideWithValue(topics ?? FakeTopicRepository()),
         vocabularyRepositoryProvider.overrideWithValue(vocab ?? FakeVocabularyRepository()),
@@ -94,6 +102,12 @@ Future<void> pumpHome(
         studySessionSinkProvider.overrideWithValue(FakeStudySessionSink()),
         nowProvider.overrideWithValue(now ?? () => defaultHomeNow),
         ttsServiceProvider.overrideWithValue(FakeTtsService()),
+        todayLearnedReaderProvider.overrideWithValue(
+          todayLearned ?? FakeTodayLearnedReader(),
+        ),
+        studySessionReaderProvider.overrideWithValue(
+          FakeStudySessionReader(firstSessionDate: firstSessionDate),
+        ),
       ],
       child: MaterialApp.router(routerConfig: r),
     ),

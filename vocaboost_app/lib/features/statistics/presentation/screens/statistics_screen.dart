@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/statistics_constants.dart';
 import '../../../../core/router/navigation_utils.dart';
-import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../vocabulary/domain/topic.dart';
 import '../../domain/average_pronunciation.dart';
+import '../../domain/forecast_message.dart';
 import '../../domain/study_forecast.dart';
 import '../../domain/topic_accuracy.dart';
 import '../../domain/words_per_day.dart';
@@ -462,22 +462,7 @@ class _ForecastCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
 
-    final message = switch (forecast) {
-      NotEnoughData() => 'Chưa đủ dữ liệu để dự báo',
-      Completed() => 'Bạn đã học hết toàn bộ từ vựng',
-      Estimate(
-        :final remainingWords,
-        :final estimatedDate,
-        :final daysRemaining,
-        :final isFarFuture,
-      ) =>
-        isFarFuture
-            ? 'Dự kiến học hết $remainingWords từ còn lại vào '
-                '${formatVietnamDate(estimatedDate)} (hơn 1 năm nữa)'
-            : 'Dự kiến học hết $remainingWords từ còn lại vào '
-                '${formatVietnamDate(estimatedDate)} '
-                '(khoảng $daysRemaining ngày nữa)',
-    };
+    final message = studyForecastMessage(forecast);
 
     return AppCard(
       padding: const EdgeInsets.all(16),

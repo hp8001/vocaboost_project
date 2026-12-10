@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/clock.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../statistics/domain/study_target_progress.dart';
 import '../../../statistics/domain/topic_suggestion.dart';
 import '../../../vocabulary/domain/topic.dart';
 import '../../../vocabulary/domain/vocabulary.dart';
@@ -21,6 +22,8 @@ class HomeOverview {
     required this.masteredByTopic,
     required this.activeTopics,
     this.hasError = false,
+    this.targetWords = 0,
+    this.learnedWords = 0,
   });
 
   /// Số từ đến hạn (nextReviewDate <= now) thuộc chủ đề active và từ active —
@@ -37,6 +40,13 @@ class HomeOverview {
 
   /// true khi một trong các phép đọc thất bại (UI hiển thị inline error + retry).
   final bool hasError;
+
+  /// Số từ active thuộc chủ đề active (mục tiêu dự báo) — cùng định nghĩa
+  /// với màn Thống kê (P10-3b), tính qua `computeStudyTargetProgress`.
+  final int targetWords;
+
+  /// Số WordProgress thuộc đúng tập từ đó (luôn ≤ targetWords).
+  final int learnedWords;
 
   static const empty = HomeOverview(
     dueCount: 0,
@@ -96,6 +106,12 @@ final homeOverviewProvider = FutureProvider.autoDispose<HomeOverview>((ref) asyn
       dueCount++;
     }
 
+    final target = computeStudyTargetProgress(
+      progress: progress,
+      activeVocabs: activeVocabs,
+      activeTopics: activeTopics,
+    );
+
     return HomeOverview(
       dueCount: dueCount,
       suggestions: TopicSuggestionEngine.suggest(
@@ -108,6 +124,8 @@ final homeOverviewProvider = FutureProvider.autoDispose<HomeOverview>((ref) asyn
         activeVocabularies: activeVocabs,
       ),
       activeTopics: activeTopics,
+      targetWords: target.targetWords,
+      learnedWords: target.learnedWords,
     );
   } catch (_) {
     return HomeOverview.error();

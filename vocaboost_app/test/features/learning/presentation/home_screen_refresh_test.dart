@@ -11,6 +11,7 @@ import 'package:vocaboost_app/core/utils/clock.dart';
 import 'package:vocaboost_app/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vocaboost_app/features/learning/domain/quiz_engine.dart';
 import 'package:vocaboost_app/features/learning/domain/word_progress.dart';
+import 'package:vocaboost_app/features/learning/presentation/providers/home_goal_providers.dart';
 import 'package:vocaboost_app/features/learning/presentation/providers/learning_providers.dart';
 import 'package:vocaboost_app/features/learning/presentation/providers/quiz_providers.dart';
 import 'package:vocaboost_app/features/learning/presentation/screens/flashcard_screen.dart';
@@ -21,8 +22,11 @@ import 'package:vocaboost_app/features/learning/presentation/screens/quiz_screen
 import 'package:vocaboost_app/features/learning/presentation/screens/review_screen.dart';
 import 'package:vocaboost_app/features/vocabulary/domain/vocabulary.dart';
 import 'package:vocaboost_app/features/vocabulary/presentation/providers/vocabulary_providers.dart';
+import 'package:vocaboost_app/features/statistics/presentation/providers/stats_providers.dart';
 
 import '../../../helpers/fake_language_detection_service.dart';
+import '../../../helpers/fake_study_session_reader.dart';
+import '../../../helpers/fake_today_learned_reader.dart';
 import '../../../helpers/fake_progress_repository.dart';
 import '../../../helpers/fake_study_session_sink.dart';
 import '../../../helpers/fake_tts_service.dart';
@@ -152,6 +156,10 @@ Future<void> _pumpHome(
         studySessionSinkProvider.overrideWithValue(FakeStudySessionSink()),
         nowProvider.overrideWithValue(() => defaultHomeNow),
         ttsServiceProvider.overrideWithValue(FakeTtsService()),
+        todayLearnedReaderProvider.overrideWithValue(FakeTodayLearnedReader()),
+        studySessionReaderProvider.overrideWithValue(
+          FakeStudySessionReader(firstSessionDate: null),
+        ),
       ],
       child: MaterialApp.router(routerConfig: router),
     ),
@@ -183,6 +191,10 @@ Future<void> _pumpHomeWithQuizOverrides(
         quizRandomProvider.overrideWithValue(math.Random(42)),
         languageDetectionServiceProvider
             .overrideWithValue(FakeLanguageDetectionService()),
+        todayLearnedReaderProvider.overrideWithValue(FakeTodayLearnedReader()),
+        studySessionReaderProvider.overrideWithValue(
+          FakeStudySessionReader(firstSessionDate: null),
+        ),
       ],
       child: MaterialApp.router(routerConfig: router),
     ),

@@ -14,7 +14,9 @@ import '../../../gamification/domain/level_calculator.dart';
 import '../../../gamification/domain/streak_manager.dart';
 import '../../../vocabulary/domain/topic.dart';
 import '../../domain/topic_mastery.dart';
+import '../providers/home_goal_providers.dart';
 import '../providers/home_providers.dart';
+import '../widgets/home_progress_cards.dart';
 
 /// L02 — Trang chủ thật (P8-3).
 ///
@@ -44,10 +46,18 @@ class HomeScreen extends ConsumerWidget {
 
   static Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(homeOverviewProvider);
-    try {
-      await ref.read(homeOverviewProvider.future);
-    } catch (_) {
-      // Best-effort: lỗi được hiển thị ở từng khối.
+    ref.invalidate(homeTodayLearnedProvider);
+    ref.invalidate(homeForecastProvider);
+    for (final provider in [
+      homeOverviewProvider,
+      homeTodayLearnedProvider,
+      homeForecastProvider,
+    ]) {
+      try {
+        await ref.read(provider.future);
+      } catch (_) {
+        // Best-effort: các provider đều bắt lỗi và trả trạng thái error.
+      }
     }
   }
 
@@ -65,7 +75,11 @@ class HomeScreen extends ConsumerWidget {
     await context.push(path);
     if (!context.mounted) return;
     await Future<void>.delayed(const Duration(milliseconds: 400));
-    if (context.mounted) ref.invalidate(homeOverviewProvider);
+    if (context.mounted) {
+      ref.invalidate(homeOverviewProvider);
+      ref.invalidate(homeTodayLearnedProvider);
+      ref.invalidate(homeForecastProvider);
+    }
   }
 
   Future<void> _onNavSelected(
@@ -132,6 +146,10 @@ class HomeScreen extends ConsumerWidget {
                       _buildProfileBlock(context, ref),
                       const SizedBox(height: 16),
                       _buildDueBlock(context, ref),
+                      const SizedBox(height: 24),
+                      const HomeGoalCard(),
+                      const SizedBox(height: 16),
+                      const HomeForecastCard(),
                       const SizedBox(height: 24),
                       _buildSuggestionsBlock(context, ref),
                       const SizedBox(height: 24),
