@@ -107,5 +107,39 @@ void main() {
       expect(coordinator.reschedules.single.uid, 'u1');
       expect(coordinator.reschedules.single.remindersEnabled, isTrue);
     });
+
+    test('enableReminders: có quyền từ đầu → enabled và reschedule', () async {
+      scheduler.permission = true;
+      container.listen(authStateProvider, (_, _) {});
+      repo.emitUid('u1');
+
+      final outcome = await ctrl().enableReminders();
+
+      expect(outcome, ReminderEnableOutcome.enabled);
+      expect(container.read(remindersEnabledProvider), isTrue);
+      expect(coordinator.rescheduleCalls, 1);
+    });
+
+    test('enableReminders: từ chối quyền → permissionDenied, pref vẫn true, không reschedule', () async {
+      scheduler
+        ..permission = false
+        ..grantOnRequest = false;
+      container.listen(authStateProvider, (_, _) {});
+      repo.emitUid('u1');
+
+      final outcome = await ctrl().enableReminders();
+
+      expect(outcome, ReminderEnableOutcome.permissionDenied);
+      expect(container.read(remindersEnabledProvider), isTrue);
+      expect(scheduler.requestPermissionCalled, isTrue);
+      expect(coordinator.rescheduleCalls, 0);
+    });
+
+    test('disableReminders: pref=false và hủy lịch ngay', () async {
+      await ctrl().disableReminders();
+
+      expect(container.read(remindersEnabledProvider), isFalse);
+      expect(coordinator.cancelAllCalls, 1);
+    });
   });
 }

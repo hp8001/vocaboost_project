@@ -49,6 +49,16 @@ class ReminderPermissionAskedNotifier extends Notifier<bool> {
   }
 }
 
+/// Trạng thái hiển thị công tắc nhắc học = pref bật VÀ có quyền hệ thống.
+///
+/// (P11-1) Khi pref đã bật nhưng chưa có quyền (user từ chối), công tắc hiển
+/// thị TẮT cho tới khi có quyền — không chỉ bám vào pref.
+final reminderToggleEnabledProvider = FutureProvider.autoDispose<bool>((ref) async {
+  final enabled = ref.watch(remindersEnabledProvider);
+  if (!enabled) return false;
+  return ref.watch(reminderSchedulerProvider).hasPermission();
+});
+
 final firestoreProfileReaderProvider = Provider<FirestoreProfileReader>(
   (ref) => FirestoreProfileReader(firestore: ref.watch(firestoreProvider)),
 );

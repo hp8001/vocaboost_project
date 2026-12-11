@@ -5,6 +5,9 @@ import '../../../profile/domain/user_profile.dart';
 import '../../domain/reminder_coordinator.dart';
 import 'reminder_providers.dart';
 
+/// Kết quả bật nhắc học.
+enum ReminderEnableOutcome { enabled, permissionDenied }
+
 /// Cầu nối giữa vòng đời app (listener trong main.dart / Home) và coordinator.
 class ReminderLifecycleController {
   ReminderLifecycleController(this._ref);
@@ -33,13 +36,19 @@ class ReminderLifecycleController {
     }
   }
 
-  /// Dành cho P11 (công tắc bật): đặt pref true, xin quyền nếu chưa có, rồi
-  /// reschedule.
-  Future<void> enableReminders() async {
+  /// Bật nhắc học: đặt pref true, xin quyền nếu chưa có, rồi reschedule.
+  ///
+  /// Trả [ReminderEnableOutcome.permissionDenied] khi KHÔNG có quyền hệ thống
+  /// sau khi xin (pref vẫn ghi true — trạng thái hiển thị công tắc do
+  /// [reminderToggleEnabledProvider] quyết định: pref bật VÀ có quyền).
+  Future<ReminderEnableOutcome> enableReminders() async {
     await _ref.read(remindersEnabledProvider.notifier).setEnabled(true);
     final scheduler = _ref.read(reminderSchedulerProvider);
     if (!await scheduler.hasPermission()) {
       await scheduler.requestPermission();
+    }
+    if (!await scheduler.hasPermission()) {
+      return ReminderEnableOutcome.permissionDenied;
     }
     final uid = _ref.read(authStateProvider).value;
     if (uid != null) {
@@ -48,6 +57,13 @@ class ReminderLifecycleController {
             remindersEnabled: true,
           );
     }
+    return ReminderEnableOutcome.enabled;
+  }
+
+  /// Tắt nhắc học: ghi pref false rồi hủy toàn bộ lịch ngay.
+  Future<void> disableReminders() async {
+    await _ref.read(remindersEnabledProvider.notifier).setEnabled(false);
+    await _ref.read(reminderCoordinatorProvider).cancelAll();
   }
 
   Future<ReminderTestOutcome> showTestIn(Duration delay) =>
