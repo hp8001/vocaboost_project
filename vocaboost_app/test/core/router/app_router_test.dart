@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vocaboost_app/core/router/app_router.dart';
 import 'package:vocaboost_app/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vocaboost_app/features/profile/domain/user_profile.dart';
+import 'package:vocaboost_app/features/profile/presentation/screens/profile_screen.dart';
 import 'package:vocaboost_app/main.dart';
 
 import '../../helpers/fake_auth_repository.dart';
@@ -398,6 +399,45 @@ void main() {
       expect(router.state.matchedLocation, '/admin');
 
       router.go('/learn/family');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin');
+    });
+  });
+
+  group('route /profile', () {
+    testWidgets('learner mở /profile → ProfileScreen', (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container =
+          await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile());
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/home');
+
+      router.go('/profile');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/profile');
+      expect(find.byType(ProfileScreen), findsOneWidget);
+    });
+
+    testWidgets('admin mở /profile bị đưa về /admin', (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container =
+          await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile(role: 'admin'));
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin');
+
+      router.go('/profile');
       await tester.pumpAndSettle();
       expect(router.state.matchedLocation, '/admin');
     });

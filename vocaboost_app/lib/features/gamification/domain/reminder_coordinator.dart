@@ -105,7 +105,7 @@ class ReminderCoordinator {
     }
   }
 
-  /// Nút 'Thông báo thử' (TODO(P11)): xin quyền nếu cần rồi đặt thông báo thử.
+  /// Nút 'Gửi thông báo thử' (Hồ sơ): xin quyền nếu cần rồi đặt thông báo thử.
   Future<ReminderTestOutcome> showTestIn(Duration delay) async {
     try {
       if (!await _scheduler.hasPermission()) {

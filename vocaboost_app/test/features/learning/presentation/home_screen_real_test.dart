@@ -223,13 +223,12 @@ void main() {
       expect(r.state.matchedLocation, '/leaderboard');
     });
 
-    testWidgets('tab Hồ sơ → SnackBar, không đổi route', (tester) async {
+    testWidgets('tab Hồ sơ → /profile', (tester) async {
       final r = homeRouter();
       await pumpHome(tester, router: r);
       await tester.tap(navTab('Hồ sơ'));
-      await tester.pump();
-      expect(find.text('Tính năng đang phát triển.'), findsOneWidget);
-      expect(r.state.matchedLocation, '/home');
+      await tester.pumpAndSettle();
+      expect(r.state.matchedLocation, '/profile');
     });
 
     testWidgets('nút avatar → SnackBar, không đổi route', (tester) async {
@@ -250,8 +249,9 @@ void main() {
     });
   });
 
-  group('Home L02 — Công cụ tạm', () {
-    testWidgets('còn đủ các lối vào cũ', (tester) async {
+  group('Home L02 — Luyện tập', () {
+    testWidgets('giữ đủ các lối vào cũ, không còn Huy hiệu/Thông báo thử',
+        (tester) async {
       await pumpHome(tester);
       for (final label in [
         'Xem chủ đề',
@@ -259,10 +259,14 @@ void main() {
         'Trắc nghiệm',
         'Điền từ',
         'Nghe và gõ',
-        'Huy hiệu',
+        'Luyện phát âm',
+        'Thống kê',
+        'Từ yếu',
       ]) {
         expect(inTempTools(label), findsOneWidget);
       }
+      expect(inTempTools('Huy hiệu'), findsNothing);
+      expect(inTempTools('Thông báo thử'), findsNothing);
     });
 
     testWidgets('Trắc nghiệm vẫn vào /quiz/mc', (tester) async {

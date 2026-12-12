@@ -73,6 +73,7 @@ GoRouter homeRouter() => GoRouter(
         GoRoute(path: '/pronunciation', builder: (_, _) => _markerScaffold('PRONUNCIATION')),
         GoRoute(path: '/leaderboard', builder: (_, _) => _markerScaffold('LEADERBOARD')),
         GoRoute(path: '/badges', builder: (_, _) => _markerScaffold('BADGES')),
+        GoRoute(path: '/profile', builder: (_, _) => _markerScaffold('PROFILE')),
       ],
     );
 
@@ -125,7 +126,7 @@ Future<void> pumpHome(
   await tester.pump(const Duration(milliseconds: 50));
 }
 
-/// Find trong khu "Công cụ tạm" (khu tạm hiện ở mọi trạng thái).
+/// Find trong khu "Luyện tập" (khu tạm hiện ở mọi trạng thái).
 Finder inTempTools(String label) => find.descendant(
       of: find.byKey(const Key('tempToolsSection')),
       matching: find.text(label),

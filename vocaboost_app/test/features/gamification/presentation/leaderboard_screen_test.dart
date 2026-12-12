@@ -111,6 +111,11 @@ GoRouter _router() => GoRouter(
           builder: (_, _) =>
               const Scaffold(body: Center(child: Text('REVIEW'))),
         ),
+        GoRoute(
+          path: '/profile',
+          builder: (_, _) =>
+              const Scaffold(body: Center(child: Text('PROFILE'))),
+        ),
       ],
     );
 
@@ -285,15 +290,14 @@ void main() {
       expect(r.state.matchedLocation, '/review');
     });
 
-    testWidgets('tab Hồ sơ → SnackBar, không đổi route', (tester) async {
+    testWidgets('tab Hồ sơ → /profile', (tester) async {
       final r = await pumpLeaderboard(
         tester,
         repo: _FakeLeaderboardRepository(entries: [_entry('a')]),
       );
       await tester.tap(navTab('Hồ sơ'));
-      await tester.pump();
-      expect(find.text('Tính năng đang phát triển.'), findsOneWidget);
-      expect(r.state.matchedLocation, '/leaderboard');
+      await tester.pumpAndSettle();
+      expect(r.state.matchedLocation, '/profile');
     });
   });
 

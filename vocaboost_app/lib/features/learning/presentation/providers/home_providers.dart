@@ -71,7 +71,7 @@ class HomeOverview {
 /// - Chốt repository TRƯỚC mọi await (kể cả `_awaitFirstAuthValue`).
 /// - Bắt MỌI lỗi đọc: trả HomeOverview.error() thay vì ném — tránh Riverpod
 ///   lên lịch retry timer khi provider lỗi (vd. test thiếu Firestore) và giúp
-///   Home luôn hiện khu "Công cụ tạm" + inline error có nút Thử lại.
+///   Home luôn hiện khu "Luyện tập" + inline error có nút Thử lại.
 final homeOverviewProvider = FutureProvider.autoDispose<HomeOverview>((ref) async {
   final uid = ref.watch(authStateProvider.select((a) => a.value));
   final resolvedUid = uid ?? await _awaitFirstAuthValue(ref);

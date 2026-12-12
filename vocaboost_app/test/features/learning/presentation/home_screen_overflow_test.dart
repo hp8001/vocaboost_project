@@ -17,7 +17,7 @@ import '../../../helpers/pump_home.dart';
 /// đang đóng và vùng body của Home bị thu hẹp (Scaffold mặc định
 /// resizeToAvoidBottomInset=true). Fix: resizeToAvoidBottomInset:false.
 
-const _navButtons = ['Ôn tập', 'Trắc nghiệm', 'Điền từ', 'Nghe và gõ', 'Huy hiệu'];
+const _navButtons = ['Ôn tập', 'Trắc nghiệm', 'Điền từ', 'Nghe và gõ'];
 
 Future<void> settle(WidgetTester tester) async {
   await tester.pump();

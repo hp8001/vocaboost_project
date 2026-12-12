@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:vocaboost_app/features/gamification/domain/reminder_coordinator.dart';
 import 'package:vocaboost_app/features/gamification/domain/reminder_planner.dart';
 import 'package:vocaboost_app/features/gamification/domain/reminder_scheduler.dart';
@@ -13,6 +15,7 @@ class FakeReminderScheduler implements ReminderScheduler {
   bool permission;
   bool grantOnRequest;
   bool requestPermissionCalled = false;
+  int hasPermissionCalls = 0;
   int cancelAllCalls = 0;
   final List<PlannedReminder> scheduled = [];
   int showTestInCalls = 0;
@@ -21,16 +24,25 @@ class FakeReminderScheduler implements ReminderScheduler {
   Object? cancelAllErrorToThrow;
   final List<String> callLog = [];
 
+  /// Khi khác null, `requestPermission` chờ [permissionGate] rồi mới trả.
+  /// Dùng để test chống bấm đúp trong lúc hộp thoại quyền đang mở.
+  Completer<void>? permissionGate;
+
   @override
   Future<bool> requestPermission() async {
     requestPermissionCalled = true;
     callLog.add('requestPermission');
+    final gate = permissionGate;
+    if (gate != null) await gate.future;
     if (grantOnRequest) permission = true;
     return permission;
   }
 
   @override
-  Future<bool> hasPermission() async => permission;
+  Future<bool> hasPermission() async {
+    hasPermissionCalls++;
+    return permission;
+  }
 
   @override
   Future<void> schedule(List<PlannedReminder> reminders) async {

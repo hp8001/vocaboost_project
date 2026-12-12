@@ -31,8 +31,8 @@ abstract final class ReminderConstants {
   /// Tên kênh hiển thị trong cài đặt hệ thống.
   static const String notificationChannelName = 'Nhắc học';
 
-  /// Id của thông báo thử (nút 'Thông báo thử' — TODO(P11)): dùng id riêng
-  /// để không đụng các id nhắc thật.
+  /// Id của thông báo thử (nút 'Gửi thông báo thử' trong Hồ sơ): dùng id
+  /// riêng để không đụng các id nhắc thật.
   static const int testReminderId = 9999;
 
   /// Số giây chờ trước khi hiện thông báo thử.

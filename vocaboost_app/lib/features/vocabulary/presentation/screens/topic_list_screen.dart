@@ -174,6 +174,10 @@ class _TopicBottomNav extends StatelessWidget {
           return;
         }
         if (index == 1) return;
+        if (index == 4) {
+          context.go('/profile');
+          return;
+        }
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(

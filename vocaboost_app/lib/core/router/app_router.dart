@@ -19,6 +19,7 @@ import '../../features/learning/presentation/screens/quiz_screen.dart';
 import '../../features/gamification/presentation/screens/badge_screen.dart';
 import '../../features/gamification/presentation/screens/leaderboard_screen.dart';
 import '../../features/learning/presentation/screens/review_screen.dart';
+import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/pronunciation/presentation/screens/pronunciation_screen.dart';
 import '../../features/statistics/presentation/screens/statistics_screen.dart';
 import '../../features/statistics/presentation/screens/weak_words_screen.dart';
@@ -135,6 +136,7 @@ abstract final class AppRouter {
         ),
         GoRoute(path: '/leaderboard', builder: (_, _) => const LeaderboardScreen()),
         GoRoute(path: '/badges', builder: (_, _) => const BadgeScreen()),
+        GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
         GoRoute(path: '/pronunciation', builder: (_, _) => const PronunciationScreen()),
         GoRoute(path: '/stats', builder: (_, _) => const StatisticsScreen()),
         GoRoute(path: '/weak', builder: (_, _) => const WeakWordsScreen()),
@@ -162,6 +164,7 @@ abstract final class AppRouter {
         '/quiz',
         '/leaderboard',
         '/badges',
+        '/profile',
         '/pronunciation',
         '/stats',
         '/weak',

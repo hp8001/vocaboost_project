@@ -339,11 +339,7 @@ class _LeaderboardBottomNav extends StatelessWidget {
           case 3:
             break; // đang ở Xếp hạng
           case 4:
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                const SnackBar(content: Text('Tính năng đang phát triển.')),
-              );
+            context.go('/profile');
             break;
         }
       },
