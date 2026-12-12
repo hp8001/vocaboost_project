@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/profile_constants.dart';
+import '../../../../core/constants/ui_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/clock.dart';
 import '../../../../core/widgets/app_bottom_nav.dart';
@@ -12,12 +14,14 @@ import '../../../../core/widgets/app_top_bar.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../gamification/domain/level_calculator.dart';
 import '../../../gamification/domain/streak_manager.dart';
+import '../../../gamification/presentation/widgets/reminder_permission_gate.dart';
+import '../../../profile/domain/user_profile.dart';
+import '../../../profile/presentation/widgets/user_avatar.dart';
 import '../../../vocabulary/domain/topic.dart';
 import '../../domain/topic_mastery.dart';
 import '../providers/home_goal_providers.dart';
 import '../providers/home_providers.dart';
 import '../widgets/home_progress_cards.dart';
-import '../../../gamification/presentation/widgets/reminder_permission_gate.dart';
 
 /// L02 — Trang chủ thật (P8-3).
 ///
@@ -27,8 +31,6 @@ import '../../../gamification/presentation/widgets/reminder_permission_gate.dart
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  static const _comingSoon = 'Tính năng đang phát triển.';
-
   static String _greetingName(String? displayName) {
     if (displayName == null) return 'bạn';
     final parts = displayName
@@ -37,12 +39,6 @@ class HomeScreen extends ConsumerWidget {
         .where((s) => s.isNotEmpty)
         .toList();
     return parts.isEmpty ? 'bạn' : parts.last;
-  }
-
-  static void _showComingSoon(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text(_comingSoon)));
   }
 
   static Future<void> _refresh(WidgetRef ref) async {
@@ -119,6 +115,21 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
+  /// Avatar góc trên bên phải: dùng UserAvatar khi có hồ sơ (ảnh Google hoặc
+  /// chữ cái đầu theo uid); chưa có hồ sơ (tải/null/error) → giữ icon người cũ
+  /// nhưng vẫn bấm được tới /profile.
+  static Widget _buildAvatar(BuildContext context, UserProfile? profile) {
+    if (profile != null) {
+      return UserAvatar(
+        displayName: profile.displayName,
+        uid: profile.uid,
+        photoUrl: profile.photoUrl,
+        radius: ProfileConstants.avatarSmallRadius,
+      );
+    }
+    return _avatarIcon(context);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(currentUserProfileProvider);
@@ -136,8 +147,9 @@ class HomeScreen extends ConsumerWidget {
               title: 'Xin chào, $name',
               trailing: IconButton(
                 key: const Key('homeAvatarButton'),
-                icon: _avatarIcon(context),
-                onPressed: () => _showComingSoon(context),
+                tooltip: 'Hồ sơ',
+                icon: _buildAvatar(context, profileAsync.value),
+                onPressed: () => context.go('/profile'),
               ),
             ),
             Expanded(
@@ -535,57 +547,148 @@ class _TempToolsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final items = <({String label, IconData icon, VoidCallback onTap})>[
+      (
+        label: 'Xem chủ đề',
+        icon: Icons.menu_book_outlined,
+        onTap: () => context.go('/topics'),
+      ),
+      (
+        label: 'Ôn tập',
+        icon: Icons.refresh,
+        onTap: () => onOpenRoute('/review'),
+      ),
+      (
+        label: 'Trắc nghiệm',
+        icon: Icons.quiz_outlined,
+        onTap: () => onOpenRoute('/quiz/mc'),
+      ),
+      (
+        label: 'Điền từ',
+        icon: Icons.edit_note,
+        onTap: () => onOpenRoute('/quiz/fill'),
+      ),
+      (
+        label: 'Nghe và gõ',
+        icon: Icons.hearing,
+        onTap: () => onOpenRoute('/quiz/listen'),
+      ),
+      (
+        label: 'Luyện phát âm',
+        icon: Icons.record_voice_over_outlined,
+        onTap: () => onOpenRoute('/pronunciation'),
+      ),
+      (
+        label: 'Thống kê',
+        icon: Icons.bar_chart_outlined,
+        onTap: () => context.push('/stats'),
+      ),
+      (
+        label: 'Từ yếu',
+        icon: Icons.trending_down,
+        onTap: () => context.push('/weak'),
+      ),
+    ];
+
     return Container(
       key: const Key('tempToolsSection'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Luyện tập', style: textTheme.titleMedium),
-          const SizedBox(height: 12),
-          AppButton(label: 'Xem chủ đề', onPressed: () => context.go('/topics')),
-          const SizedBox(height: 12),
-          AppButton(
-            label: 'Ôn tập',
-            variant: AppButtonVariant.outlined,
-            onPressed: () => onOpenRoute('/review'),
-          ),
-          const SizedBox(height: 12),
-          AppButton(
-            label: 'Trắc nghiệm',
-            variant: AppButtonVariant.outlined,
-            onPressed: () => onOpenRoute('/quiz/mc'),
-          ),
-          const SizedBox(height: 12),
-          AppButton(
-            label: 'Điền từ',
-            variant: AppButtonVariant.outlined,
-            onPressed: () => onOpenRoute('/quiz/fill'),
-          ),
-          const SizedBox(height: 12),
-          AppButton(
-            label: 'Nghe và gõ',
-            variant: AppButtonVariant.outlined,
-            onPressed: () => onOpenRoute('/quiz/listen'),
-          ),
-          const SizedBox(height: 12),
-          AppButton(
-            label: 'Luyện phát âm',
-            variant: AppButtonVariant.outlined,
-            onPressed: () => onOpenRoute('/pronunciation'),
-          ),
-          const SizedBox(height: 12),
-          AppButton(
-            label: 'Thống kê',
-            variant: AppButtonVariant.outlined,
-            onPressed: () => context.push('/stats'),
-          ),
-          const SizedBox(height: 12),
-          AppButton(
-            label: 'Từ yếu',
-            variant: AppButtonVariant.outlined,
-            onPressed: () => context.push('/weak'),
-          ),
+          SizedBox(height: UiConstants.practiceGridSpacing),
+          // Xếp từng cặp ô vào một Row để hai ô cùng hàng LUÔN cao bằng nhau
+          // (Wrap không đảm bảo chiều cao đồng đều khi một nhãn xuống dòng).
+          // Không dùng childAspectRatio/mainAxisExtent cố định — chiều cao tự
+          // tăng theo nội dung, tối thiểu 56.
+          for (var i = 0; i < items.length; i += 2) ...[
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _ToolTile(
+                      key: Key('toolTile_${items[i].label}'),
+                      label: items[i].label,
+                      icon: items[i].icon,
+                      onTap: items[i].onTap,
+                    ),
+                  ),
+                  SizedBox(width: UiConstants.practiceGridSpacing),
+                  if (i + 1 < items.length)
+                    Expanded(
+                      child: _ToolTile(
+                        key: Key('toolTile_${items[i + 1].label}'),
+                        label: items[i + 1].label,
+                        icon: items[i + 1].icon,
+                        onTap: items[i + 1].onTap,
+                      ),
+                    )
+                  else
+                    const Expanded(child: SizedBox.shrink()),
+                ],
+              ),
+            ),
+            if (i + 2 < items.length)
+              SizedBox(height: UiConstants.practiceGridSpacing),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// Một ô trong lưới Luyện tập: thẻ ngang (icon Material + nhãn), chiều cao tối
+/// thiểu 56, tự cao thêm khi nhãn xuống dòng (không cắt nhãn, không tràn).
+class _ToolTile extends StatelessWidget {
+  const _ToolTile({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Material(
+      color: scheme.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(UiConstants.practiceTileBorderRadius),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(UiConstants.practiceTileBorderRadius),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(
+            minHeight: UiConstants.practiceTileMinHeight,
+          ),
+          padding: const EdgeInsets.all(UiConstants.practiceTilePadding),
+          decoration: BoxDecoration(
+            border: Border.all(color: scheme.outlineVariant),
+            borderRadius:
+                BorderRadius.circular(UiConstants.practiceTileBorderRadius),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: UiConstants.practiceTileIconSize,
+                color: scheme.primary,
+              ),
+              SizedBox(width: UiConstants.practiceTileContentGap),
+              Expanded(
+                child: Text(
+                  label,
+                  style: textTheme.bodyLarge,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

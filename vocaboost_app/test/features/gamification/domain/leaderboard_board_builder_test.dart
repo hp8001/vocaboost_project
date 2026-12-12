@@ -114,6 +114,20 @@ void main() {
       expect(board.outsideRow!.entry.weeklyXP, 42);
     });
 
+    test('mình ngoài top → hàng riêng nhận photoUrl từ hồ sơ', () {
+      final board = builder.build(
+        entries: [_entry('a', xp: 100, resetAt: nextReset)],
+        now: now,
+        myUid: 'me',
+        myWeeklyXP: 42,
+        myWeeklyXPResetAt: nextReset,
+        myDisplayName: 'Minh',
+        myPhotoUrl: 'https://example.com/a.png',
+      );
+      expect(board.outsideRow, isNotNull);
+      expect(board.outsideRow!.entry.photoUrl, 'https://example.com/a.png');
+    });
+
     test('resetAt hồ sơ cũ hoặc null → hàng riêng 0 XP', () {
       final entries = [_entry('a', xp: 100, resetAt: nextReset)];
 

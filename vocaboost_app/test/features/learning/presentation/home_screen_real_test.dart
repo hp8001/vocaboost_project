@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:vocaboost_app/features/learning/domain/word_progress.dart';
+import 'package:vocaboost_app/features/profile/presentation/widgets/user_avatar.dart';
 
 import '../../../helpers/fake_progress_repository.dart';
 import '../../../helpers/fake_vocabulary_repositories.dart';
@@ -231,13 +232,32 @@ void main() {
       expect(r.state.matchedLocation, '/profile');
     });
 
-    testWidgets('nút avatar → SnackBar, không đổi route', (tester) async {
+    testWidgets('nút avatar → /profile', (tester) async {
       final r = homeRouter();
       await pumpHome(tester, router: r);
       await tester.tap(find.byKey(const Key('homeAvatarButton')));
-      await tester.pump();
-      expect(find.text('Tính năng đang phát triển.'), findsOneWidget);
-      expect(r.state.matchedLocation, '/home');
+      await tester.pumpAndSettle();
+      expect(r.state.matchedLocation, '/profile');
+    });
+
+    testWidgets('avatar hiện UserAvatar chữ cái đầu khi có hồ sơ', (tester) async {
+      await pumpHome(tester, profile: makeHomeProfile(displayName: 'Minh'));
+      expect(find.byType(UserAvatar), findsOneWidget);
+      expect(find.text('M'), findsOneWidget);
+    });
+
+    testWidgets('hồ sơ chưa có → giữ icon người cũ nhưng bấm được tới /profile',
+        (tester) async {
+      final r = homeRouter();
+      await pumpHome(tester, router: r, hideProfile: true);
+      final button = find.byKey(const Key('homeAvatarButton'));
+      expect(
+        find.descendant(of: button, matching: find.byIcon(Icons.person)),
+        findsOneWidget,
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(r.state.matchedLocation, '/profile');
     });
 
     testWidgets('Bắt đầu ôn → push /review', (tester) async {
@@ -277,6 +297,42 @@ void main() {
       await tester.tap(inTempTools('Trắc nghiệm'));
       await settle2(tester);
       expect(r.state.matchedLocation, '/quiz/mc');
+    });
+
+    testWidgets('đủ 8 nhãn trong khu tempToolsSection', (tester) async {
+      await pumpHome(tester);
+      for (final label in [
+        'Xem chủ đề',
+        'Ôn tập',
+        'Trắc nghiệm',
+        'Điền từ',
+        'Nghe và gõ',
+        'Luyện phát âm',
+        'Thống kê',
+        'Từ yếu',
+      ]) {
+        expect(inTempTools(label), findsOneWidget);
+      }
+    });
+
+    testWidgets('hai ô đầu cùng hàng: cùng dy, khác dx', (tester) async {
+      await pumpHome(tester);
+      final a = tester.getTopLeft(find.byKey(const Key('toolTile_Xem chủ đề')));
+      final b = tester.getTopLeft(find.byKey(const Key('toolTile_Ôn tập')));
+      expect(a.dy, b.dy);
+      expect(a.dx, isNot(b.dx));
+    });
+
+    testWidgets('textScale 1.3: hai ô cùng hàng có chiều cao bằng nhau',
+        (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpHome(tester);
+      final sizeA =
+          tester.getSize(find.byKey(const Key('toolTile_Xem chủ đề')));
+      final sizeB = tester.getSize(find.byKey(const Key('toolTile_Ôn tập')));
+      expect(sizeA.height, sizeB.height);
+      expect(tester.takeException(), isNull);
     });
   });
 

@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_bottom_nav.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../domain/leaderboard_board_builder.dart';
+import '../../../profile/presentation/widgets/user_avatar.dart';
 import '../providers/leaderboard_providers.dart';
 
 /// L08 — Màn Xếp hạng (chỉ đọc collection công khai `leaderboard`).
@@ -154,28 +155,6 @@ class _WeekChip extends StatelessWidget {
   }
 }
 
-class _AvatarCircle extends StatelessWidget {
-  const _AvatarCircle();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        shape: BoxShape.circle,
-      ),
-      child: Icon(
-        Icons.person,
-        size: 20,
-        color: scheme.onPrimaryContainer,
-      ),
-    );
-  }
-}
-
 class _LeaderboardRowTile extends StatelessWidget {
   const _LeaderboardRowTile({required this.row, this.isOutside = false});
 
@@ -187,6 +166,11 @@ class _LeaderboardRowTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final entry = row.entry;
+    final avatar = UserAvatar(
+      displayName: entry.displayName,
+      uid: entry.uid,
+      photoUrl: entry.photoUrl,
+    );
 
     final background = row.isMe ? scheme.primaryContainer : scheme.surface;
     final border = row.isMe ? scheme.primary : scheme.outlineVariant;
@@ -204,7 +188,7 @@ class _LeaderboardRowTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const _AvatarCircle(),
+            avatar,
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -239,7 +223,7 @@ class _LeaderboardRowTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          const _AvatarCircle(),
+          avatar,
           const SizedBox(width: 12),
           Expanded(
             child: Text(

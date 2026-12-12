@@ -23,10 +23,12 @@ LeaderboardEntry _entry(
   int xp = 100,
   String name = '',
   DateTime? resetAt,
+  String? photoUrl,
 }) =>
     LeaderboardEntry(
       uid: uid,
       displayName: name.isEmpty ? 'Người $uid' : name,
+      photoUrl: photoUrl,
       weeklyXP: xp,
       weeklyXPResetAt: resetAt ?? _resetAt,
     );
@@ -34,12 +36,14 @@ LeaderboardEntry _entry(
 UserProfile _profile({
   String uid = 'u1',
   String displayName = 'Minh',
+  String? photoUrl,
   int weeklyXP = 590,
 }) =>
     UserProfile(
       uid: uid,
       displayName: displayName,
       email: '$uid@example.com',
+      photoUrl: photoUrl,
       role: 'learner',
       level: 5,
       totalXP: 1200,
@@ -216,6 +220,155 @@ void main() {
 
       expect(find.byKey(const Key('leaderboardOutsideRow')), findsOneWidget);
       expect(find.text('Bạn · 590 XP'), findsOneWidget);
+    });
+
+    testWidgets('hàng top có avatar chữ cái đầu', (tester) async {
+      final repo = _FakeLeaderboardRepository(
+        entries: [
+          _entry('a', xp: 1240, name: 'Nguyễn An'),
+          _entry('b', xp: 1105, name: 'Trần Bình'),
+        ],
+      );
+      await pumpLeaderboard(tester, repo: repo);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('leaderboardRow_a')),
+          matching: find.text('N'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('leaderboardRow_b')),
+          matching: find.text('T'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+        'photoUrl https → có Image mạng; lỗi tải → fallback chữ cái đầu',
+        (tester) async {
+      final repo = _FakeLeaderboardRepository(
+        entries: [
+          _entry(
+            'a',
+            xp: 1240,
+            name: 'Nguyễn An',
+            photoUrl: 'https://lh3.googleusercontent.com/a.png',
+          ),
+        ],
+      );
+      await pumpLeaderboard(tester, repo: repo);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('leaderboardRow_a')),
+          matching: find.byType(Image),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('leaderboardRow_a')),
+          matching: find.text('N'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('photoUrl không phải https (vd "av1") → hiện chữ cái đầu',
+        (tester) async {
+      final repo = _FakeLeaderboardRepository(
+        entries: [
+          _entry(
+            'a',
+            xp: 1240,
+            name: 'Nguyễn An',
+            photoUrl: 'av1',
+          ),
+        ],
+      );
+      await pumpLeaderboard(tester, repo: repo);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('leaderboardRow_a')),
+          matching: find.byType(Image),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('leaderboardRow_a')),
+          matching: find.text('N'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('hàng của mình (trong top) có avatar chữ cái đầu',
+        (tester) async {
+      final repo = _FakeLeaderboardRepository(
+        entries: [
+          _entry('a', xp: 1240, name: 'Nguyễn An'),
+          _entry('u1', xp: 590, name: 'Minh'),
+        ],
+      );
+      await pumpLeaderboard(tester, repo: repo);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('leaderboardRow_u1')),
+          matching: find.text('M'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('hàng riêng ngoài top có avatar chữ cái đầu từ hồ sơ',
+        (tester) async {
+      final repo = _FakeLeaderboardRepository(
+        entries: [_entry('a', xp: 1240, name: 'Nguyễn An')],
+      );
+      await pumpLeaderboard(
+        tester,
+        repo: repo,
+        profile: _profile(weeklyXP: 590, displayName: 'Minh'),
+      );
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('leaderboardOutsideRow')),
+          matching: find.text('M'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('hàng riêng ngoài top dùng photoUrl của hồ sơ', (tester) async {
+      final repo = _FakeLeaderboardRepository(
+        entries: [_entry('a', xp: 1240, name: 'Nguyễn An')],
+      );
+      await pumpLeaderboard(
+        tester,
+        repo: repo,
+        profile: _profile(
+          weeklyXP: 590,
+          displayName: 'Minh',
+          photoUrl: 'https://lh3.googleusercontent.com/u.png',
+        ),
+      );
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('leaderboardOutsideRow')),
+          matching: find.byType(Image),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('empty (không hàng sau lọc) → chỉ dòng trống, không hàng riêng',

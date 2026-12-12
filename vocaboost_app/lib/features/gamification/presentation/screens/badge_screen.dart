@@ -39,7 +39,34 @@ class _BadgeScreenState extends ConsumerState<BadgeScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowUnlockDialogs());
+    // P11-2b: mỗi lần mở màn Huy hiệu phải dùng dữ liệu TƯƠI (không dùng bản
+    // cache do màn khác giữ, vd. Hồ sơ watch badgeShelfProvider). Invalidate +
+    // await future được gọi BÊN TRONG addPostFrameCallback (không gọi trực tiếp
+    // trong initState để tránh markNeedsBuild giữa lúc build).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _setupAndMaybeShowUnlockDialogs();
+    });
+  }
+
+  Future<void> _setupAndMaybeShowUnlockDialogs() async {
+    if (!mounted || _dialogRunning) return;
+    ref.invalidate(badgeShelfProvider);
+    AsyncValue<BadgeShelfData> fresh;
+    try {
+      fresh = AsyncValue.data(await ref.read(badgeShelfProvider.future));
+    } catch (e, st) {
+      fresh = AsyncValue.error(e, st);
+    }
+    if (!mounted || _dialogRunning) return;
+    final data = fresh.value;
+    if (data == null || data.hasError || data.pending.isEmpty) return;
+    final uid = ref.read(authStateProvider).value;
+    if (uid == null) return;
+    final toShow =
+        data.pending.where((b) => !_shownPending.contains(b.id)).toList();
+    if (toShow.isEmpty) return;
+    _dialogRunning = true;
+    await _runUnlockSequence(uid, toShow);
   }
 
   void _maybeShowUnlockDialogs() {
@@ -76,6 +103,10 @@ class _BadgeScreenState extends ConsumerState<BadgeScreen> {
       if (!mounted) break;
     }
     _dialogRunning = false;
+    // P11-2b: sau khi markNotified xong, provider phải phản ánh trạng thái mới
+    // (pending trống) để quay lại Hồ sơ không còn dữ liệu cũ; phụ đề "Đã đạt
+    // x/y" không đổi vì earned/total không thay đổi.
+    if (mounted) ref.invalidate(badgeShelfProvider);
   }
 
   @override

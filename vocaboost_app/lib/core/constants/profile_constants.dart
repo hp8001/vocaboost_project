@@ -27,6 +27,9 @@ abstract final class ProfileConstants {
   /// Ký tự thay thế khi tên rỗng / toàn khoảng trắng.
   static const String avatarFallbackCharacter = '?';
 
+  /// Bán kính avatar nhỏ dùng cho thanh trên Home (đường kính 32).
+  static const double avatarSmallRadius = 16;
+
   /// Thời gian chờ ghi hồ sơ trước khi trả savedPendingSync.
   static const Duration profileSaveTimeout = Duration(seconds: 5);
 }

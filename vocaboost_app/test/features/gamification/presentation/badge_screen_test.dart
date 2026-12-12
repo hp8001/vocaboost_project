@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:vocaboost_app/core/widgets/app_progress_bar.dart';
 import 'package:vocaboost_app/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vocaboost_app/features/gamification/domain/badge_definition.dart';
+import 'package:vocaboost_app/features/gamification/domain/user_badge.dart';
 import 'package:vocaboost_app/features/gamification/presentation/providers/badge_providers.dart';
 import 'package:vocaboost_app/features/gamification/presentation/screens/badge_screen.dart';
 
@@ -58,6 +59,50 @@ Future<void> pumpBadgeScreen(
   } else {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+class _HostScreen extends ConsumerWidget {
+  const _HostScreen();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Giữ badgeShelfProvider sống (giống Hồ sơ watch provider).
+    ref.watch(badgeShelfProvider);
+    return Scaffold(
+      body: Center(
+        child: FilledButton(
+          key: const Key('openBadges'),
+          onPressed: () => context.push('/badges'),
+          child: const Text('Mở Huy hiệu'),
+        ),
+      ),
+    );
+  }
+}
+
+GoRouter _hostRouter() => GoRouter(
+      initialLocation: '/home',
+      routes: [
+        GoRoute(path: '/home', builder: (_, _) => const _HostScreen()),
+        GoRoute(path: '/badges', builder: (_, _) => const BadgeScreen()),
+      ],
+    );
+
+/// Fake shelf có hành vi giống Firestore: markNotified cập nhật notified=true
+/// trong danh sách, để lần mở sau fetchAll trả về pending rỗng.
+class _MutatingShelfRepo extends FakeUserBadgeShelfRepository {
+  _MutatingShelfRepo({required super.badges});
+
+  @override
+  Future<void> markNotified(String uid, List<String> badgeIds) async {
+    badges = [
+      for (final b in badges)
+        badgeIds.contains(b.badgeId)
+            ? UserBadge(badgeId: b.badgeId, earnedAt: b.earnedAt, notified: true)
+            : b,
+    ];
+    await super.markNotified(uid, badgeIds);
   }
 }
 
@@ -225,6 +270,60 @@ void main() {
       await pumpBadgeScreen(tester,
           masterRepo: FakeBadgeMasterRepository(badges: master));
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('P11-2b hồi quy: popup huy hiệu chỉ hiện 1 lần', () {
+    testWidgets(
+        'cha giữ sống provider → mở /badges lần 1 popup + markNotified; '
+        'lần 2 không popup', (tester) async {
+      final master = [makeBadge(id: 'a', nameVi: 'A badge')];
+      final shelf = _MutatingShelfRepo(
+        badges: [
+          makeUserBadge(badgeId: 'a', earnedAt: DateTime.utc(2026, 11, 1)),
+        ],
+      );
+      final router = _hostRouter();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authStateProvider.overrideWith((ref) => Stream.value('u1')),
+            badgeMasterRepositoryProvider.overrideWithValue(
+              FakeBadgeMasterRepository(badges: master),
+            ),
+            userBadgeShelfRepositoryProvider.overrideWithValue(shelf),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Lần 1: popup hiện, đóng → markNotified đúng 1 lần.
+      await tester.tap(find.byKey(const Key('openBadges')));
+      await tester.pumpAndSettle();
+      expect(find.text('Huy hiệu mới!'), findsOneWidget);
+      expect(shelf.markedNotifiedCalls, isEmpty);
+
+      await tester.tap(find.text('Tuyệt vời'));
+      await tester.pumpAndSettle();
+      expect(shelf.markedNotifiedCalls, [
+        ['a']
+      ]);
+      expect(find.text('Huy hiệu mới!'), findsNothing);
+
+      // Quay lại màn cha (vẫn giữ provider sống).
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('openBadges')), findsOneWidget);
+
+      // Lần 2: KHÔNG hiện lại popup.
+      await tester.tap(find.byKey(const Key('openBadges')));
+      await tester.pumpAndSettle();
+      expect(find.text('Huy hiệu mới!'), findsNothing);
+      expect(shelf.markedNotifiedCalls, [
+        ['a']
+      ]);
     });
   });
 }

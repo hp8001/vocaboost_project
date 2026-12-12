@@ -28,6 +28,7 @@ final DateTime defaultHomeNow = DateTime.utc(2026, 11, 20, 8, 0);
 UserProfile makeHomeProfile({
   String uid = 'u1',
   String displayName = 'Minh',
+  String? photoUrl,
   int totalXP = 380,
   int currentStreak = 7,
   DateTime? lastStudyDate,
@@ -39,6 +40,7 @@ UserProfile makeHomeProfile({
     uid: uid,
     displayName: displayName,
     email: 'minh@example.com',
+    photoUrl: photoUrl,
     role: 'learner',
     level: level,
     totalXP: totalXP,

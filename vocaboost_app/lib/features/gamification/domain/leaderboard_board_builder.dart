@@ -48,6 +48,7 @@ class LeaderboardBoardBuilder {
     int myWeeklyXP = 0,
     DateTime? myWeeklyXPResetAt,
     String? myDisplayName,
+    String? myPhotoUrl,
   }) {
     final utcNow = now.toUtc();
 
@@ -104,6 +105,7 @@ class LeaderboardBoardBuilder {
         entry: LeaderboardEntry(
           uid: myUid,
           displayName: myDisplayName ?? 'Bạn',
+          photoUrl: myPhotoUrl,
           weeklyXP: xp,
           weeklyXPResetAt: utcNow,
         ),

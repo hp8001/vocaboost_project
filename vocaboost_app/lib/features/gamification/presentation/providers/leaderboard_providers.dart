@@ -57,6 +57,7 @@ final leaderboardProvider = FutureProvider.autoDispose<LeaderboardData>((ref) as
       myWeeklyXP: profile?.weeklyXP ?? 0,
       myWeeklyXPResetAt: profile?.weeklyXPResetAt,
       myDisplayName: profile?.displayName,
+      myPhotoUrl: profile?.photoUrl,
     );
     return LeaderboardData(board: board);
   } catch (_) {
