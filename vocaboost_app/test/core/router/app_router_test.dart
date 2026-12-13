@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vocaboost_app/core/router/app_router.dart';
 import 'package:vocaboost_app/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vocaboost_app/features/profile/domain/user_profile.dart';
+import 'package:vocaboost_app/features/admin/presentation/screens/admin_users_screen.dart';
 import 'package:vocaboost_app/features/profile/presentation/screens/profile_screen.dart';
 import 'package:vocaboost_app/main.dart';
 
@@ -440,6 +441,60 @@ void main() {
       router.go('/profile');
       await tester.pumpAndSettle();
       expect(router.state.matchedLocation, '/admin');
+    });
+  });
+
+  group('route /admin/users', () {
+    testWidgets('admin mở /admin/users → AdminUsersScreen', (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container =
+          await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile(role: 'admin'));
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin');
+
+      router.go('/admin/users');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin/users');
+      expect(find.byType(AdminUsersScreen), findsOneWidget);
+    });
+
+    testWidgets('learner mở /admin/users bị đưa về /home', (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container =
+          await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile());
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/home');
+
+      router.go('/admin/users');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/home');
+    });
+
+    testWidgets('chưa đăng nhập mở /admin/users → /login', (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container = await _pumpApp(tester, prefs, repo);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid(null);
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/login');
+
+      router.go('/admin/users');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/login');
     });
   });
 

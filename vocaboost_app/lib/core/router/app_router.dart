@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/admin/presentation/screens/admin_home_screen.dart';
+import '../../features/admin/presentation/screens/admin_users_screen.dart';
 import '../../features/auth/domain/auth_destination.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
@@ -91,6 +92,7 @@ abstract final class AppRouter {
         GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
         GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
         GoRoute(path: '/admin', builder: (_, _) => const AdminHomeScreen()),
+        GoRoute(path: '/admin/users', builder: (_, _) => const AdminUsersScreen()),
         GoRoute(path: '/topics', builder: (_, _) => const TopicListScreen()),
         GoRoute(
           path: '/topics/:topicId',

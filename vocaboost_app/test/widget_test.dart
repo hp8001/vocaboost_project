@@ -2,11 +2,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vocaboost_app/features/admin/presentation/providers/admin_providers.dart';
 import 'package:vocaboost_app/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vocaboost_app/features/learning/presentation/screens/home_screen.dart';
 import 'package:vocaboost_app/features/profile/domain/user_profile.dart';
 import 'package:vocaboost_app/main.dart';
 
+import 'helpers/fake_admin_repositories.dart';
 import 'helpers/fake_auth_repository.dart';
 import 'helpers/fake_reminder.dart';
 
@@ -39,6 +41,10 @@ Widget _app(SharedPreferences prefs, FakeAuthRepository repo) {
       reminderCoordinatorProvider.overrideWithValue(FakeReminderCoordinator()),
       remindersEnabledProvider.overrideWith(() => ConstRemindersEnabled(true)),
       reminderPermissionAskedProvider.overrideWith(() => ConstReminderPermissionAsked(true)),
+      // P12-1: AdminHome thật đọc thống kê qua admin providers → dùng fake
+      // để test không đụng Firebase thật.
+      adminStatsRepositoryProvider.overrideWithValue(FakeAdminStatsRepository()),
+      adminUserRepositoryProvider.overrideWithValue(FakeAdminUserRepository()),
     ],
     child: const VocaBoostApp(),
   );
@@ -98,7 +104,9 @@ void main() {
     await tester.pump();
     repo.emitProfile(_profile(role: 'admin'));
     await tester.pumpAndSettle();
-    expect(find.text('Admin — sẽ hoàn thiện ở các P sau'), findsOneWidget);
+    // AdminHome thật (P12-1): hiện thanh tiêu đề 'Quản trị' + thẻ thống kê.
+    expect(find.text('Quản trị'), findsOneWidget);
+    expect(find.text('Tổng người dùng'), findsOneWidget);
   });
 
   testWidgets('tài khoản bị khóa -> về /login + signOut', (tester) async {
