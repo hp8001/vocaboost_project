@@ -255,7 +255,12 @@ void main() {
       await tester.pump();
 
       expect(router.state.matchedLocation, '/');
-      expect(find.textContaining('Lỗi đọc hồ sơ test'), findsOneWidget);
+      // P11-3: raw error không còn hiển thị (Việt hóa) — lỗi không phải
+      // FirebaseException → thông báo chung.
+      expect(
+        find.text('Đã xảy ra lỗi khi tải hồ sơ. Vui lòng thử lại.'),
+        findsOneWidget,
+      );
 
       // Thử lại -> invalidate providers -> re-emit uid + profile.
       // Dùng pump có giới hạn (không pumpAndSettle) để tránh treo nếu còn spinner.

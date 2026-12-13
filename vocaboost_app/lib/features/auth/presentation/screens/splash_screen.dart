@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/constants/auth_constants.dart';
+import '../../../../core/constants/ui_constants.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/placeholder_image.dart';
 import '../providers/auth_providers.dart';
+import '../splash_status_message.dart';
 
 /// L10 Splash — logo + thương hiệu + spinner + trạng thái kiểm tra.
 ///
@@ -19,34 +22,45 @@ class SplashScreen extends ConsumerStatefulWidget {
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
-  static const _timeout = Duration(seconds: 12);
-
-  Timer? _timer;
+  Timer? _watchdogTimer;
   bool _timedOut = false;
+
+  /// Bộ đếm chống nhấp nháy cho trạng thái "thiếu hồ sơ" (B1).
+  Timer? _missingGraceTimer;
+  bool _profileMissingConfirmed = false;
+  bool _prevMissing = false;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer(_timeout, () {
+    _watchdogTimer = Timer(SplashConstants.splashTimeout, () {
       if (mounted) setState(() => _timedOut = true);
     });
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _watchdogTimer?.cancel();
+    _missingGraceTimer?.cancel();
     super.dispose();
   }
 
   void _retry() {
-    setState(() => _timedOut = false);
-    ref.invalidate(currentUserProfileProvider);
-    ref.invalidate(authStateProvider);
-    // Hủy timer cũ trước khi tạo timer mới để không có 2 timer chạy song song.
-    _timer?.cancel();
-    _timer = Timer(_timeout, () {
+    setState(() {
+      _timedOut = false;
+      _profileMissingConfirmed = false;
+    });
+    _watchdogTimer?.cancel();
+    _watchdogTimer = Timer(SplashConstants.splashTimeout, () {
       if (mounted) setState(() => _timedOut = true);
     });
+    // Đặt lại bộ đếm grace — sẽ tự khởi động lại ở build nếu trạng thái
+    // "thiếu hồ sơ" vẫn còn sau khi provider reload.
+    _missingGraceTimer?.cancel();
+    _missingGraceTimer = null;
+    _prevMissing = false;
+    ref.invalidate(currentUserProfileProvider);
+    ref.invalidate(authStateProvider);
   }
 
   @override
@@ -59,21 +73,50 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final profileAsync = ref.watch(currentUserProfileProvider);
     final signedIn = authAsync.value != null;
 
-    // Khi đã đăng nhập mà đọc hồ sơ lỗi → hiện lỗi cụ thể.
-    final String? profileError =
-        (signedIn && profileAsync.hasError) ? '${profileAsync.error}' : null;
+    // Lỗi đọc hồ sơ (khi đã đăng nhập).
+    final Object? profileError =
+        (signedIn && profileAsync.hasError) ? profileAsync.error : null;
 
-    final showAlert = _timedOut || profileError != null;
+    // Thiếu hồ sơ: đã đăng nhập + hồ sơ đã tải xong và null (server xác nhận
+    // document users/{uid} chưa tồn tại — snapshot cache null đã bị lọc bởi provider).
+    final profileMissing = signedIn &&
+        profileAsync.hasValue &&
+        profileAsync.value == null &&
+        !profileAsync.isLoading &&
+        !profileAsync.hasError;
 
-    // Chẩn đoán cụ thể điểm đang treo để dễ xác định nguyên nhân.
-    final alertMessage = profileError ??
-        (authAsync.isLoading || authAsync.value == null
-            ? 'Chưa nhận được trạng thái đăng nhập từ Firebase Authentication.\n'
-                  '(stream auth chưa phát — kiểm tra Google Play services / thử lại).'
-            : profileAsync.isLoading
-                ? 'Đang chờ Firestore đọc hồ sơ người dùng (quá 12 giây).\n'
-                      'Kiểm tra kết nối tới Cloud Firestore.'
-                : 'Việc kiểm tra tài khoản chưa hoàn tất. Thử lại.');
+    // Chống nhấp nháy (B1): chỉ "xác nhận" thiếu hồ sơ nếu trạng thái này kéo
+    // dài liên tục ≥ profileMissingGrace. Hủy/đặt lại khi trạng thái đổi.
+    if (profileMissing != _prevMissing) {
+      _prevMissing = profileMissing;
+      _missingGraceTimer?.cancel();
+      _missingGraceTimer = null;
+      _profileMissingConfirmed = false;
+      if (profileMissing) {
+        _missingGraceTimer = Timer(SplashConstants.profileMissingGrace, () {
+          if (mounted) setState(() => _profileMissingConfirmed = true);
+        });
+      }
+    }
+
+    final showAlert = _timedOut || profileError != null || _profileMissingConfirmed;
+
+    final info = splashStatusInfo(
+      signedIn: signedIn,
+      authLoading: authAsync.isLoading,
+      profileLoading: profileAsync.isLoading,
+      profileError: profileError,
+      timedOut: _timedOut,
+      profileMissing: _profileMissingConfirmed,
+    );
+
+    // Biểu tượng cảnh báo theo ngữ cảnh (B2): wifi_off chỉ cho lỗi mạng/quá
+    // hạn; các trường hợp còn lại (thiếu hồ sơ, permission-denied, lỗi khác)
+    // dùng error_outline.
+    final alertIcon =
+        (info.kind == SplashAlertKind.network || info.kind == SplashAlertKind.timeout)
+            ? Icons.wifi_off_outlined
+            : Icons.error_outline;
 
     return Scaffold(
       body: SafeArea(
@@ -95,7 +138,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Học từ vựng tiếng Anh thông minh',
+                UiConstants.appSlogan,
                 style: theme.textTheme.bodyMedium?.copyWith(color: onv),
                 textAlign: TextAlign.center,
               ),
@@ -117,10 +160,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   textAlign: TextAlign.center,
                 ),
               ] else ...[
-                Icon(Icons.wifi_off_outlined, size: 32, color: scheme.error),
+                Icon(alertIcon, size: 32, color: scheme.error),
                 const SizedBox(height: 12),
                 Text(
-                  alertMessage,
+                  info.message,
                   style: theme.textTheme.bodyMedium?.copyWith(color: onv),
                   textAlign: TextAlign.center,
                 ),

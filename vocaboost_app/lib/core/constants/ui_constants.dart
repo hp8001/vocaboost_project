@@ -24,4 +24,7 @@ abstract final class UiConstants {
 
   /// Bán kính bo góc của ô lưới Luyện tập (Home).
   static const double practiceTileBorderRadius = 12;
+
+  /// Slogan chính thức của ứng dụng (hiển thị ở Splash & Login).
+  static const String appSlogan = 'Hỗ trợ học từ vựng tiếng Anh';
 }
