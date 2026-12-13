@@ -127,3 +127,27 @@ Vocabulary makeVocabulary({
       cefrLevel: 'A1',
       isActive: isActive,
     );
+
+/// Tạo danh sách chủ đề đang hiển thị từ chính fixture từ vựng
+/// (tập topicId xuất hiện trong [vocabularies]), mặc định tất cả đều active.
+/// Dùng để override `topicRepositoryProvider` trong test mà không lo lọc nhầm
+/// hết từ — chủ đề phải khớp `topicId` của từ thì từ mới còn hiển thị.
+List<Topic> topicsForVocabs(
+  List<Vocabulary> vocabularies, {
+  Set<String> inactiveTopicIds = const {},
+}) {
+  final ids = <String>{for (final v in vocabularies) v.topicId};
+  final sorted = ids.toList()..sort();
+  return [
+    for (var i = 0; i < sorted.length; i++)
+      Topic(
+        id: sorted[i],
+        nameVi: 'Chủ đề ${sorted[i]}',
+        nameEn: 'Topic ${sorted[i]}',
+        icon: '📘',
+        totalWords: vocabularies.where((v) => v.topicId == sorted[i]).length,
+        order: i + 1,
+        isActive: !inactiveTopicIds.contains(sorted[i]),
+      ),
+  ];
+}

@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/learning_constants.dart';
 import '../../../../core/utils/clock.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../vocabulary/domain/topic.dart';
+import '../../../vocabulary/domain/topic_repository.dart';
+import '../../../vocabulary/domain/visible_vocabularies.dart';
 import '../../../vocabulary/domain/vocabulary.dart';
 import '../../../vocabulary/domain/vocabulary_repository.dart';
 import '../../../vocabulary/presentation/providers/vocabulary_providers.dart';
@@ -79,6 +82,7 @@ class ReviewController extends AsyncNotifier<ReviewState> {
   String? _uid;
   ProgressRepository? _progressRepository;
   VocabularyRepository? _vocabularyRepository;
+  TopicRepository? _topicRepository;
   StudySessionSink? _sink;
   DateTime Function() _now = DateTime.now;
 
@@ -100,6 +104,7 @@ class ReviewController extends AsyncNotifier<ReviewState> {
     _uid = uid;
     _progressRepository = ref.watch(progressRepositoryProvider);
     _vocabularyRepository = ref.watch(vocabularyRepositoryProvider);
+    _topicRepository = ref.watch(topicRepositoryProvider);
     _sink = ref.watch(studySessionSinkProvider);
     _now = ref.read(nowProvider);
 
@@ -113,8 +118,19 @@ class ReviewController extends AsyncNotifier<ReviewState> {
       final due = await _progressRepository!.fetchDue(uid: uid, now: _now());
       if (due.isEmpty) return const ReviewEmpty();
 
-      final active = await _vocabularyRepository!.fetchAllActive();
-      final activeById = {for (final v in active) v.id: v};
+      final results = await Future.wait<Object>([
+        _vocabularyRepository!.fetchAllActive(),
+        _topicRepository!.fetchActiveTopics(),
+      ]);
+      final active = results[0] as List<Vocabulary>;
+      final topics = results[1] as List<Topic>;
+
+      final activeTopicIds = {for (final t in topics) t.id};
+      final visible = visibleVocabularies(
+        activeVocabs: active,
+        activeTopicIds: activeTopicIds,
+      );
+      final activeById = {for (final v in visible) v.id: v};
 
       final queue = <ReviewCard>[];
       for (final p in due) {

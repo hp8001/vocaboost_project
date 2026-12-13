@@ -15,6 +15,9 @@ import '../../../learning/domain/study_session_sink.dart';
 import '../../../learning/domain/word_progress.dart';
 import '../../../learning/presentation/providers/learning_providers.dart';
 import '../../../learning/presentation/providers/quiz_providers.dart';
+import '../../../vocabulary/domain/topic.dart';
+import '../../../vocabulary/domain/topic_repository.dart';
+import '../../../vocabulary/domain/visible_vocabularies.dart';
 import '../../../vocabulary/domain/vocabulary.dart';
 import '../../../vocabulary/domain/vocabulary_repository.dart';
 import '../../../vocabulary/presentation/providers/vocabulary_providers.dart';
@@ -114,6 +117,7 @@ class PronunciationCompleted extends PronunciationState {
 class PronunciationController extends AsyncNotifier<PronunciationState> {
   ProgressRepository? _progressRepository;
   VocabularyRepository? _vocabularyRepository;
+  TopicRepository? _topicRepository;
   TtsService? _tts;
   SpeechRecognitionService? _speech;
   MlKitLanguageDetectionService? _mlKit;
@@ -144,6 +148,7 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
     _uid = uid;
     _progressRepository = ref.watch(progressRepositoryProvider);
     _vocabularyRepository = ref.watch(vocabularyRepositoryProvider);
+    _topicRepository = ref.watch(topicRepositoryProvider);
     _tts = ref.watch(ttsServiceProvider);
     _speech = ref.watch(speechRecognitionServiceProvider);
     _mlKit = ref.watch(mlKitLanguageDetectionServiceProvider);
@@ -170,9 +175,17 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
       final results = await Future.wait<Object>([
         _progressRepository!.fetchAll(uid: uid),
         _vocabularyRepository!.fetchAllActive(),
+        _topicRepository!.fetchActiveTopics(),
       ]);
       final progressList = results[0] as List<WordProgress>;
       final active = results[1] as List<Vocabulary>;
+      final topics = results[2] as List<Topic>;
+
+      final activeTopicIds = {for (final t in topics) t.id};
+      final visible = visibleVocabularies(
+        activeVocabs: active,
+        activeTopicIds: activeTopicIds,
+      );
 
       // Ghi nhớ kỷ lục phát âm (điểm đã làm tròn) của từng từ TRƯỚC phiên —
       // để tính XP tăng thêm và không hạ kỷ lục khi lưu.
@@ -182,7 +195,7 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
 
       final words = selectPronunciationWords(
         progress: progressList,
-        activeVocabularies: active,
+        activeVocabularies: visible,
         random: _random,
       );
       if (words.isEmpty) return const PronunciationEmpty();

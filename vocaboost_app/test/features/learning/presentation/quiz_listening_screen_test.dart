@@ -117,6 +117,11 @@ Future<void> pumpListen(
         vocabularyRepositoryProvider.overrideWithValue(
           vocab ?? FakeVocabularyRepository(vocabularies: fourFamilyWords()),
         ),
+        topicRepositoryProvider.overrideWithValue(
+          FakeTopicRepository(
+            topics: topicsForVocabs(vocab?.vocabularies ?? fourFamilyWords()),
+          ),
+        ),
         progressRepositoryProvider.overrideWithValue(
           progress ?? FakeProgressRepository(progressByWord: fourDueProgress()),
         ),

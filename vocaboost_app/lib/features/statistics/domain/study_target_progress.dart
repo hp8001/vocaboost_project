@@ -1,5 +1,6 @@
 import '../../learning/domain/word_progress.dart';
 import '../../vocabulary/domain/topic.dart';
+import '../../vocabulary/domain/visible_vocabularies.dart';
 import '../../vocabulary/domain/vocabulary.dart';
 
 /// Kết quả tính mục tiêu dự báo (targetWords / learnedWords).
@@ -26,9 +27,10 @@ StudyTargetProgress computeStudyTargetProgress({
   required List<Topic> activeTopics,
 }) {
   final activeTopicIds = {for (final t in activeTopics) t.id};
-  final activeWords = activeVocabs
-      .where((v) => activeTopicIds.contains(v.topicId) && v.isActive)
-      .toList();
+  final activeWords = visibleVocabularies(
+    activeVocabs: activeVocabs,
+    activeTopicIds: activeTopicIds,
+  );
   final activeWordIds = {for (final v in activeWords) v.id};
   return StudyTargetProgress(
     targetWords: activeWords.length,

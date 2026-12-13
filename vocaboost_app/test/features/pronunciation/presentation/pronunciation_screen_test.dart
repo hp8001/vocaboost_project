@@ -113,6 +113,9 @@ Future<ProviderContainer> pumpPronunciation(
       vocabularyRepositoryProvider.overrideWithValue(
         FakeVocabularyRepository(vocabularies: vocabs),
       ),
+      topicRepositoryProvider.overrideWithValue(
+        FakeTopicRepository(topics: topicsForVocabs(vocabs)),
+      ),
       progressRepositoryProvider.overrideWithValue(
         progressRepo ?? FakeProgressRepository(progressByWord: progress),
       ),
@@ -153,6 +156,9 @@ void main() {
           authStateProvider.overrideWith((ref) => Stream.value('u1')),
           vocabularyRepositoryProvider.overrideWithValue(
             _HangingVocabularyRepository(),
+          ),
+          topicRepositoryProvider.overrideWithValue(
+            FakeTopicRepository(topics: const []),
           ),
           progressRepositoryProvider.overrideWithValue(FakeProgressRepository()),
           nowProvider.overrideWithValue(() => _t0),

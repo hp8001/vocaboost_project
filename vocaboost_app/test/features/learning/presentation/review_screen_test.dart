@@ -87,6 +87,17 @@ Future<void> pumpReview(
                 ],
               ),
         ),
+        topicRepositoryProvider.overrideWithValue(
+          FakeTopicRepository(
+            topics: topicsForVocabs(
+              vocab?.vocabularies ??
+                  [
+                    makeVocabulary(id: 'w1'),
+                    makeVocabulary(id: 'w2', word: 'father'),
+                  ],
+            ),
+          ),
+        ),
         progressRepositoryProvider.overrideWithValue(
           progress ?? FakeProgressRepository(progressByWord: defaultProgress()),
         ),

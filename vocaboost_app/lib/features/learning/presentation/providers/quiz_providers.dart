@@ -9,6 +9,9 @@ import '../../../../core/services/language_detection_service.dart';
 import '../../../../core/utils/clock.dart';
 import '../../../../core/utils/normalize_text.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../vocabulary/domain/topic.dart';
+import '../../../vocabulary/domain/topic_repository.dart';
+import '../../../vocabulary/domain/visible_vocabularies.dart';
 import '../../../vocabulary/domain/vocabulary.dart';
 import '../../../vocabulary/domain/vocabulary_repository.dart';
 import '../../../vocabulary/presentation/providers/vocabulary_providers.dart';
@@ -122,6 +125,7 @@ class QuizController extends AsyncNotifier<QuizState> {
   String? _uid;
   ProgressRepository? _progressRepository;
   VocabularyRepository? _vocabularyRepository;
+  TopicRepository? _topicRepository;
   StudySessionSink? _sink;
   LanguageDetectionService? _languageDetection;
   DateTime Function() _now = DateTime.now;
@@ -160,6 +164,7 @@ class QuizController extends AsyncNotifier<QuizState> {
     _uid = uid;
     _progressRepository = ref.watch(progressRepositoryProvider);
     _vocabularyRepository = ref.watch(vocabularyRepositoryProvider);
+    _topicRepository = ref.watch(topicRepositoryProvider);
     _sink = ref.watch(studySessionSinkProvider);
     _now = ref.read(nowProvider);
     _random = ref.read(quizRandomProvider);
@@ -181,15 +186,23 @@ class QuizController extends AsyncNotifier<QuizState> {
       final results = await Future.wait<Object>([
         _progressRepository!.fetchAll(uid: uid),
         _vocabularyRepository!.fetchAllActive(),
+        _topicRepository!.fetchActiveTopics(),
       ]);
       final progressList = results[0] as List<WordProgress>;
       final active = results[1] as List<Vocabulary>;
+      final topics = results[2] as List<Topic>;
+
+      final activeTopicIds = {for (final t in topics) t.id};
+      final visible = visibleVocabularies(
+        activeVocabs: active,
+        activeTopicIds: activeTopicIds,
+      );
 
       _progressByWord = {for (final p in progressList) p.wordId: p};
 
       final pool = QuizEngine.selectQuizPool(
         progress: progressList,
-        activeVocabularies: active,
+        activeVocabularies: visible,
         now: _now(),
         random: _random,
       );
@@ -198,7 +211,7 @@ class QuizController extends AsyncNotifier<QuizState> {
       final questions = switch (mode) {
         QuizMode.multipleChoice => QuizEngine.buildMultipleChoiceQuestions(
             pool: pool,
-            allActive: active,
+            allActive: visible,
             random: _random,
           ),
         // Fill/Listening không cần đáp án nhiễu — options rỗng (P7b-2b/-3).

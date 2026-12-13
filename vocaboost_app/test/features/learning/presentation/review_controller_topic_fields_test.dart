@@ -56,6 +56,9 @@ void main() {
       overrides: [
         authStateProvider.overrideWith((ref) => Stream.value('u1')),
         vocabularyRepositoryProvider.overrideWithValue(vocabRepo),
+        topicRepositoryProvider.overrideWithValue(
+          FakeTopicRepository(topics: topicsForVocabs(vocabRepo.vocabularies)),
+        ),
         progressRepositoryProvider.overrideWithValue(progressRepo),
         studySessionSinkProvider.overrideWithValue(sink),
         nowProvider.overrideWithValue(() => t0),

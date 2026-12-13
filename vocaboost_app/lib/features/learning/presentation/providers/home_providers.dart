@@ -7,6 +7,7 @@ import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../statistics/domain/study_target_progress.dart';
 import '../../../statistics/domain/topic_suggestion.dart';
 import '../../../vocabulary/domain/topic.dart';
+import '../../../vocabulary/domain/visible_vocabularies.dart';
 import '../../../vocabulary/domain/vocabulary.dart';
 import '../../../vocabulary/presentation/providers/vocabulary_providers.dart';
 import '../../domain/topic_mastery.dart';
@@ -94,8 +95,12 @@ final homeOverviewProvider = FutureProvider.autoDispose<HomeOverview>((ref) asyn
     final activeVocabs = results[1] as List<Vocabulary>;
     final activeTopics = results[2] as List<Topic>;
 
-    final activeWordIds = {for (final v in activeVocabs) v.id};
-    final activeTopicIds = {for (final v in activeVocabs) v.topicId};
+    final activeTopicIds = {for (final t in activeTopics) t.id};
+    final visible = visibleVocabularies(
+      activeVocabs: activeVocabs,
+      activeTopicIds: activeTopicIds,
+    );
+    final activeWordIds = {for (final v in visible) v.id};
     final now = ref.read(nowProvider)().toUtc();
 
     var dueCount = 0;
