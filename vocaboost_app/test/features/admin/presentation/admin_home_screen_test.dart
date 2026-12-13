@@ -24,6 +24,12 @@ GoRouter adminHomeRouter() => GoRouter(
           builder: (_, _) =>
               const Scaffold(body: Center(child: Text('ADMIN_USERS_MARKER'))),
         ),
+        GoRoute(
+          path: '/admin/topics',
+          builder: (_, _) => const Scaffold(
+            body: Center(child: Text('ADMIN_TOPICS_MARKER')),
+          ),
+        ),
       ],
     );
 
@@ -193,9 +199,9 @@ void main() {
       await settleSnackBar(tester);
     });
 
-    testWidgets('bấm Chủ đề → SnackBar "Tính năng đang phát triển."',
-        (tester) async {
-      await pumpAdminHome(tester);
+    testWidgets('bấm Chủ đề → /admin/topics', (tester) async {
+      final router = adminHomeRouter();
+      await pumpAdminHome(tester, router: router);
       await tester.pumpAndSettle();
 
       // Hàng 'Chủ đề' nằm cuối ListView (lazy) → cuộn tới rồi bấm.
@@ -205,9 +211,9 @@ void main() {
         scrollable: find.byType(Scrollable),
       );
       await tester.tap(find.text('Chủ đề'));
-      await tester.pump();
-      expect(find.text('Tính năng đang phát triển.'), findsOneWidget);
-      await settleSnackBar(tester);
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin/topics');
+      expect(find.text('ADMIN_TOPICS_MARKER'), findsOneWidget);
     });
 
     testWidgets('không tràn ở 360×640, chữ 1.3x', (tester) async {

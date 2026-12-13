@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/admin/presentation/screens/admin_home_screen.dart';
+import '../../features/admin/presentation/screens/admin_topic_form_screen.dart';
+import '../../features/admin/presentation/screens/admin_topics_screen.dart';
 import '../../features/admin/presentation/screens/admin_users_screen.dart';
 import '../../features/auth/domain/auth_destination.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
@@ -93,6 +95,14 @@ abstract final class AppRouter {
         GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
         GoRoute(path: '/admin', builder: (_, _) => const AdminHomeScreen()),
         GoRoute(path: '/admin/users', builder: (_, _) => const AdminUsersScreen()),
+        GoRoute(path: '/admin/topics', builder: (_, _) => const AdminTopicsScreen()),
+        GoRoute(path: '/admin/topics/create', builder: (_, _) => const AdminTopicFormScreen()),
+        GoRoute(
+          path: '/admin/topics/edit/:topicId',
+          builder: (context, state) => AdminTopicFormScreen(
+            topicId: state.pathParameters['topicId']!,
+          ),
+        ),
         GoRoute(path: '/topics', builder: (_, _) => const TopicListScreen()),
         GoRoute(
           path: '/topics/:topicId',

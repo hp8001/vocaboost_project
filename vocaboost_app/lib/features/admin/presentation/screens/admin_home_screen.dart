@@ -59,7 +59,8 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         child: _OverviewList(
           overview: overview,
           onUserTap: () => context.push('/admin/users'),
-          onPlaceholderTap: _showDevelopingSnackBar,
+          onVocabTap: _showDevelopingSnackBar,
+          onTopicsTap: () => context.push('/admin/topics'),
         ),
       ),
     );
@@ -144,12 +145,14 @@ class _OverviewList extends StatelessWidget {
   const _OverviewList({
     required this.overview,
     required this.onUserTap,
-    required this.onPlaceholderTap,
+    required this.onVocabTap,
+    required this.onTopicsTap,
   });
 
   final AdminOverview overview;
   final VoidCallback onUserTap;
-  final VoidCallback onPlaceholderTap;
+  final VoidCallback onVocabTap;
+  final VoidCallback onTopicsTap;
 
   @override
   Widget build(BuildContext context) {
@@ -188,13 +191,13 @@ class _OverviewList extends StatelessWidget {
           icon: Icons.menu_book_outlined,
           title: 'Từ vựng',
           subtitle: 'Thêm, sửa, xóa, lọc theo chủ đề',
-          onTap: onPlaceholderTap,
+          onTap: onVocabTap,
         ),
         _AdminRow(
           icon: Icons.category_outlined,
           title: 'Chủ đề',
           subtitle: 'Thêm, sửa, xóa, ẩn/hiện',
-          onTap: onPlaceholderTap,
+          onTap: onTopicsTap,
         ),
       ],
     );

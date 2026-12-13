@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vocaboost_app/core/router/app_router.dart';
 import 'package:vocaboost_app/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vocaboost_app/features/profile/domain/user_profile.dart';
+import 'package:vocaboost_app/features/admin/presentation/screens/admin_topic_form_screen.dart';
+import 'package:vocaboost_app/features/admin/presentation/screens/admin_topics_screen.dart';
 import 'package:vocaboost_app/features/admin/presentation/screens/admin_users_screen.dart';
 import 'package:vocaboost_app/features/profile/presentation/screens/profile_screen.dart';
 import 'package:vocaboost_app/main.dart';
@@ -495,6 +497,83 @@ void main() {
       router.go('/admin/users');
       await tester.pumpAndSettle();
       expect(router.state.matchedLocation, '/login');
+    });
+  });
+
+  group('route /admin/topics', () {
+    testWidgets('admin mở /admin/topics → AdminTopicsScreen', (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container =
+          await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile(role: 'admin'));
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin');
+
+      router.go('/admin/topics');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin/topics');
+      expect(find.byType(AdminTopicsScreen), findsOneWidget);
+    });
+
+    testWidgets('admin mở /admin/topics/create → AdminTopicFormScreen',
+        (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container =
+          await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile(role: 'admin'));
+      await tester.pumpAndSettle();
+
+      router.go('/admin/topics/create');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin/topics/create');
+      expect(find.byType(AdminTopicFormScreen), findsOneWidget);
+    });
+
+    testWidgets('admin mở /admin/topics/edit/family → AdminTopicFormScreen',
+        (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container =
+          await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile(role: 'admin'));
+      await tester.pumpAndSettle();
+
+      router.go('/admin/topics/edit/family');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin/topics/edit/family');
+      expect(find.byType(AdminTopicFormScreen), findsOneWidget);
+    });
+
+    testWidgets('learner mở /admin/topics bị đưa về /home', (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container =
+          await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile());
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/home');
+
+      router.go('/admin/topics');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/home');
     });
   });
 
