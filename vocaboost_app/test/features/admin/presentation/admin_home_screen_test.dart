@@ -30,6 +30,12 @@ GoRouter adminHomeRouter() => GoRouter(
             body: Center(child: Text('ADMIN_TOPICS_MARKER')),
           ),
         ),
+        GoRoute(
+          path: '/admin/vocab',
+          builder: (_, _) => const Scaffold(
+            body: Center(child: Text('ADMIN_VOCAB_MARKER')),
+          ),
+        ),
       ],
     );
 
@@ -172,7 +178,7 @@ void main() {
       await settleSnackBar(tester);
     });
   });
-  group('AdminHomeScreen — điều hướng & SnackBar tạm', () {
+  group('AdminHomeScreen — điều hướng', () {
     testWidgets('bấm hàng Người dùng → /admin/users', (tester) async {
       final router = adminHomeRouter();
       await pumpAdminHome(tester, router: router);
@@ -187,16 +193,16 @@ void main() {
       expect(find.text('ADMIN_USERS_MARKER'), findsOneWidget);
     });
 
-    testWidgets('bấm Từ vựng → SnackBar "Tính năng đang phát triển."',
-        (tester) async {
-      await pumpAdminHome(tester);
+    testWidgets('bấm Từ vựng → /admin/vocab', (tester) async {
+      final router = adminHomeRouter();
+      await pumpAdminHome(tester, router: router);
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.text('Từ vựng'));
       await tester.tap(find.text('Từ vựng'));
-      await tester.pump();
-      expect(find.text('Tính năng đang phát triển.'), findsOneWidget);
-      await settleSnackBar(tester);
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin/vocab');
+      expect(find.text('ADMIN_VOCAB_MARKER'), findsOneWidget);
     });
 
     testWidgets('bấm Chủ đề → /admin/topics', (tester) async {

@@ -12,7 +12,7 @@ import '../providers/admin_providers.dart';
 ///
 /// Ba thẻ số: tổng người dùng, tổng từ vựng (kể cả ẩn), hoạt động hôm nay
 /// (lastStudyDate ≥ đầu ngày UTC+7). Mục 'Quản lý' gồm 3 lối vào:
-/// Người dùng → /admin/users; Từ vựng / Chủ đề → SnackBar tạm (P12-2).
+/// Người dùng → /admin/users; Từ vựng → /admin/vocab; Chủ đề → /admin/topics.
 class AdminHomeScreen extends ConsumerStatefulWidget {
   const AdminHomeScreen({super.key});
 
@@ -59,7 +59,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         child: _OverviewList(
           overview: overview,
           onUserTap: () => context.push('/admin/users'),
-          onVocabTap: _showDevelopingSnackBar,
+          onVocabTap: () => context.push('/admin/vocab'),
           onTopicsTap: () => context.push('/admin/topics'),
         ),
       ),
@@ -101,14 +101,8 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
     }
   }
 
-  void _showDevelopingSnackBar() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('Tính năng đang phát triển.')),
-      );
-  }
 }
+
 class _ErrorView extends StatelessWidget {
   const _ErrorView({required this.onRetry});
 

@@ -50,5 +50,19 @@ abstract final class AdminConstants {
     '😊',
     '⏰',
   ];
+
+  // ── Từ vựng (P12-2b) ─────────────────────────────────────────
+
+  /// Độ dài tối đa của từ tiếng Anh.
+  static const int vocabWordMaxLength = 50;
+
+  /// Độ dài tối đa của nghĩa tiếng Việt.
+  static const int vocabMeaningMaxLength = 100;
+
+  /// Độ dài tối đa của phiên âm IPA.
+  static const int vocabIpaMaxLength = 50;
+
+  /// Độ dài tối đa của mỗi ví dụ (tiếng Anh / tiếng Việt).
+  static const int vocabExampleMaxLength = 200;
 }
 

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/presentation/screens/admin_vocab_form_screen.dart';
+import '../../features/admin/presentation/screens/admin_vocab_screen.dart';
 import '../../features/admin/presentation/screens/admin_home_screen.dart';
 import '../../features/admin/presentation/screens/admin_topic_form_screen.dart';
 import '../../features/admin/presentation/screens/admin_topics_screen.dart';
@@ -101,6 +103,22 @@ abstract final class AppRouter {
           path: '/admin/topics/edit/:topicId',
           builder: (context, state) => AdminTopicFormScreen(
             topicId: state.pathParameters['topicId']!,
+          ),
+        ),
+        GoRoute(
+          path: '/admin/vocab',
+          builder: (_, _) => const AdminVocabScreen(),
+        ),
+        GoRoute(
+          path: '/admin/vocab/create/:topicId',
+          builder: (context, state) => AdminVocabFormScreen(
+            topicId: state.pathParameters['topicId']!,
+          ),
+        ),
+        GoRoute(
+          path: '/admin/vocab/edit/:wordId',
+          builder: (context, state) => AdminVocabFormScreen(
+            wordId: state.pathParameters['wordId']!,
           ),
         ),
         GoRoute(path: '/topics', builder: (_, _) => const TopicListScreen()),

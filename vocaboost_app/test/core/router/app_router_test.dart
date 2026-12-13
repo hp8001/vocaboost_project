@@ -8,6 +8,8 @@ import 'package:vocaboost_app/features/auth/presentation/providers/auth_provider
 import 'package:vocaboost_app/features/profile/domain/user_profile.dart';
 import 'package:vocaboost_app/features/admin/presentation/screens/admin_topic_form_screen.dart';
 import 'package:vocaboost_app/features/admin/presentation/screens/admin_topics_screen.dart';
+import 'package:vocaboost_app/features/admin/presentation/screens/admin_vocab_form_screen.dart';
+import 'package:vocaboost_app/features/admin/presentation/screens/admin_vocab_screen.dart';
 import 'package:vocaboost_app/features/admin/presentation/screens/admin_users_screen.dart';
 import 'package:vocaboost_app/features/profile/presentation/screens/profile_screen.dart';
 import 'package:vocaboost_app/main.dart';
@@ -572,6 +574,83 @@ void main() {
       expect(router.state.matchedLocation, '/home');
 
       router.go('/admin/topics');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/home');
+    });
+  });
+
+  group('route /admin/vocab', () {
+    testWidgets('admin mở /admin/vocab → AdminVocabScreen', (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container =
+          await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile(role: 'admin'));
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin');
+
+      router.go('/admin/vocab');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin/vocab');
+      expect(find.byType(AdminVocabScreen), findsOneWidget);
+    });
+
+    testWidgets('admin mở /admin/vocab/create/family → AdminVocabFormScreen',
+        (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container =
+          await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile(role: 'admin'));
+      await tester.pumpAndSettle();
+
+      router.go('/admin/vocab/create/family');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin/vocab/create/family');
+      expect(find.byType(AdminVocabFormScreen), findsOneWidget);
+    });
+
+    testWidgets('admin mở /admin/vocab/edit/w1 → AdminVocabFormScreen',
+        (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container =
+          await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile(role: 'admin'));
+      await tester.pumpAndSettle();
+
+      router.go('/admin/vocab/edit/w1');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin/vocab/edit/w1');
+      expect(find.byType(AdminVocabFormScreen), findsOneWidget);
+    });
+
+    testWidgets('learner mở /admin/vocab bị đưa về /home', (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container =
+          await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile());
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/home');
+
+      router.go('/admin/vocab');
       await tester.pumpAndSettle();
       expect(router.state.matchedLocation, '/home');
     });
