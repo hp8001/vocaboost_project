@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/constants/vocabulary_constants.dart';
 import '../../../../core/services/flutter_tts_service.dart';
 import '../../../../core/services/tts_service.dart';
+import '../../../../core/utils/clock.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../data/caching_vocabulary_repository.dart';
 import '../../data/firestore_topic_repository.dart';
 import '../../data/firestore_vocabulary_repository.dart';
 import '../../data/prefetch_coordinator.dart';
@@ -17,10 +20,21 @@ final topicRepositoryProvider = Provider<TopicRepository>(
   (ref) => FirestoreTopicRepository(firestore: ref.watch(firestoreProvider)),
 );
 
-final vocabularyRepositoryProvider = Provider<VocabularyRepository>(
-  (ref) =>
-      FirestoreVocabularyRepository(firestore: ref.watch(firestoreProvider)),
-);
+/// Repository từ vựng sản xuất: bọc [FirestoreVocabularyRepository] bằng
+/// [CachingVocabularyRepository] để cache `fetchAllActive()` trong bộ nhớ
+/// (P17b) — giảm số lượt đọc Firestore.
+///
+/// KHÔNG autoDispose: cache sống theo phiên đăng nhập. Khi uid đổi (đăng nhập/
+/// đăng xuất/đổi tài khoản — theo `authStateProvider`), provider được tạo lại →
+/// cache bị xóa.
+final vocabularyRepositoryProvider = Provider<VocabularyRepository>((ref) {
+  ref.watch(authStateProvider.select((auth) => auth.value));
+  return CachingVocabularyRepository(
+    inner: FirestoreVocabularyRepository(firestore: ref.watch(firestoreProvider)),
+    ttl: VocabularyCacheConstants.fetchAllActiveTtl,
+    now: ref.watch(nowProvider),
+  );
+});
 
 final ttsServiceProvider = Provider<TtsService>((_) => FlutterTtsService());
 

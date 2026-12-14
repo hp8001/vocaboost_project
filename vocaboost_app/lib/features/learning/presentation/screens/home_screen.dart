@@ -18,6 +18,8 @@ import '../../../gamification/presentation/widgets/reminder_permission_gate.dart
 import '../../../profile/domain/user_profile.dart';
 import '../../../profile/presentation/widgets/user_avatar.dart';
 import '../../../vocabulary/domain/topic.dart';
+import '../../../vocabulary/data/caching_vocabulary_repository.dart';
+import '../../../vocabulary/presentation/providers/vocabulary_providers.dart';
 import '../../domain/topic_mastery.dart';
 import '../providers/home_goal_providers.dart';
 import '../providers/home_providers.dart';
@@ -42,6 +44,12 @@ class HomeScreen extends ConsumerWidget {
   }
 
   static Future<void> _refresh(WidgetRef ref) async {
+    // P17b: kéo để làm mới cũng xóa cache fetchAllActive (nếu repo là
+    // VocabularyCache) để dữ liệu từ mới được đọc lại từ Firestore.
+    final vocabRepo = ref.read(vocabularyRepositoryProvider);
+    if (vocabRepo is VocabularyCache) {
+      (vocabRepo as VocabularyCache).clear();
+    }
     ref.invalidate(homeOverviewProvider);
     ref.invalidate(homeTodayLearnedProvider);
     ref.invalidate(homeForecastProvider);
