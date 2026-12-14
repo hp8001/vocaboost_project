@@ -99,3 +99,403 @@ shopping,store,n,A1,/stɔːr/,cửa hàng,The store opens at nine.,Cửa hàng m
 shopping,size,n,A2,/saɪz/,kích cỡ,Do you have this in a larger size?,Bạn có cái này cỡ lớn hơn không?
 shopping,fit,v,B1,/fɪt/,vừa (kích cỡ),These pants don't fit me.,Chiếc quần này không vừa với tôi.
 shopping,bargain,n,B1,/ˈbɑːrɡɪn/,món hời,This jacket was a real bargain.,Chiếc áo khoác này đúng là một món hời.
+family,wife,n,A1,/waɪf/,vợ,His wife cooks a warm dinner for the family every evening.,Vợ của anh ấy nấu bữa tối ấm áp cho gia đình mỗi buổi tối.
+family,son,n,A1,/sʌn/,con trai,Their young son likes to read picture books before bed.,Cậu con trai nhỏ của họ thích đọc sách tranh trước khi đi ngủ.
+family,daughter,n,A1,/ˈdɔːtər/,con gái,Our daughter helps us wash the dishes after dinner.,Con gái chúng tôi giúp chúng tôi rửa bát sau bữa tối.
+family,baby,n,A1,/ˈbeɪbi/,"em bé, trẻ sơ sinh",The little baby always smiles when she sees her parents.,Em bé nhỏ luôn mỉm cười khi nhìn thấy bố mẹ.
+family,child,n,A1,/tʃaɪld/,"đứa trẻ, con",Every child needs love and care from a happy family.,Mỗi đứa trẻ đều cần tình yêu thương và sự chăm sóc từ gia đình hạnh phúc.
+family,grandfather,n,A1,/ˈɡrænfɑːðər/,"ông nội, ông ngoại",My grandfather tells funny stories about his life in the village.,Ông tôi kể những câu chuyện vui về cuộc sống của ông ở làng quê.
+family,aunt,n,A1,/ænt/,"cô, dì, bác gái",My aunt brings fresh fruit when she visits our house.,Cô tôi mang trái cây tươi khi cô đến thăm nhà chúng tôi.
+family,home,n,A1,/hoʊm/,"nhà, tổ ấm",Our family feels safe and happy at home every day.,Gia đình chúng tôi cảm thấy an toàn và hạnh phúc khi ở nhà mỗi ngày.
+family,love,v,A1,/lʌv/,yêu thương,I love my parents very much for everything they do.,Tôi yêu thương bố mẹ rất nhiều vì tất cả những gì họ làm.
+family,visit,v,A1,/ˈvɪzɪt/,"thăm, đến thăm",We often visit our grandparents at the end of each month.,Chúng tôi thường đến thăm ông bà vào cuối mỗi tháng.
+family,married,adj,A1,/ˈmerid/,"đã kết hôn, có gia đình",My older sister has been married for five happy years.,Chị gái của tôi đã kết hôn được năm năm hạnh phúc.
+family,together,adv,A1,/təˈɡeðər/,cùng nhau,Our whole family eats dinner together around the big table.,Cả gia đình chúng tôi ăn tối cùng nhau quanh chiếc bàn lớn.
+family,nephew,n,A2,/ˈnefjuː/,cháu trai (con anh chị em),I bought a small toy car for my young nephew yesterday.,Hôm qua tôi đã mua một chiếc ô tô đồ chơi nhỏ cho cháu trai của mình.
+family,niece,n,A2,/niːs/,cháu gái (con anh chị em),My sister asked me to look after my little niece tonight.,Chị gái tôi nhờ tôi trông nom cháu gái nhỏ tối nay.
+family,couple,n,A2,/ˈkʌpəl/,"cặp đôi, cặp vợ chồng",That young couple just moved into a small house near the park.,Cặp vợ chồng trẻ đó vừa chuyển vào một ngôi nhà nhỏ gần công viên.
+family,twin,n,A2,/twɪn/,"anh chị em sinh đôi, người sinh đôi",She looks very much like her twin in this old family photo.,Cô ấy trông rất giống người chị em sinh đôi của mình trong bức ảnh gia đình cũ này.
+family,wedding,n,A2,/ˈwedɪŋ/,"đám cưới, lễ cưới",All of our relatives came to the lovely wedding last spring.,Tất cả họ hàng của chúng tôi đã đến dự đám cưới tuyệt đẹp vào mùa xuân năm ngoái.
+family,memory,n,A2,/ˈmeməri/,"kỷ niệm, ký ức",This old family photo brings back a warm childhood memory for me.,Bức ảnh gia đình cũ này gợi lại một kỷ niệm tuổi thơ ấm áp cho tôi.
+family,tradition,n,A2,/trəˈdɪʃən/,truyền thống,Cooking a big meal together on holidays is our family tradition.,Cùng nhau nấu một bữa ăn lớn vào các ngày lễ là truyền thống gia đình của chúng tôi.
+family,marry,v,A2,/ˈmeri/,"kết hôn, cưới",He plans to marry his best friend after finishing university.,Anh ấy dự định kết hôn với người bạn thân nhất của mình sau khi học xong đại học.
+family,raise,v,A2,/reɪz/,"nuôi nấng, nuôi dạy",Parents work very hard to raise their children in a safe home.,Cha mẹ làm việc rất chăm chỉ để nuôi dạy con cái trong một mái ấm an toàn.
+family,care,v,A2,/ker/,"chăm sóc, quan tâm",Older children often help their parents care for the baby at home.,Những đứa trẻ lớn hơn thường giúp bố mẹ chăm sóc em bé ở nhà.
+family,protect,v,A2,/prəˈtekt/,"bảo vệ, che chở",Parents always try to protect their young children from any danger.,Cha mẹ luôn cố gắng bảo vệ con nhỏ khỏi mọi nguy hiểm.
+family,celebrate,v,A2,/ˈseləbreɪt/,"ăn mừng, kỷ niệm",We gather at the family house to celebrate birthdays together every year.,Chúng tôi tụ họp tại ngôi nhà gia đình để cùng nhau mừng sinh nhật mỗi năm.
+family,argue,v,A2,/ˈɑːrɡjuː/,"cãi nhau, tranh cãi",Brothers and sisters sometimes argue over small things like toys.,Anh chị em đôi khi tranh cãi về những chuyện nhỏ nhặt như đồ chơi.
+family,helpful,adj,A2,/ˈhelpfəl/,"hay giúp đỡ, có ích",My younger brother is very helpful when we clean the kitchen.,Em trai tôi rất hay giúp đỡ khi chúng tôi dọn dẹp nhà bếp.
+family,close,adj,A2,/kloʊs/,"gần gũi, thân thiết",We are a very close family and talk with each other daily.,Chúng tôi là một gia đình rất gắn bó và trò chuyện với nhau hằng ngày.
+family,single,adj,A2,/ˈsɪŋɡəl/,độc thân,My older brother is still single and lives near our parents.,Anh trai của tôi vẫn còn độc thân và sống gần bố mẹ chúng tôi.
+family,marriage,n,B1,/ˈmerɪdʒ/,"hôn nhân, cuộc hôn nhân",Trust and patience are important for a long and happy marriage.,Sự tin tưởng và kiên nhẫn rất quan trọng cho một cuộc hôn nhân lâu dài và hạnh phúc.
+family,generation,n,B1,/ˌdʒenəˈreɪʃən/,thế hệ,Each generation in our family learns useful lessons from the elders.,Mỗi thế hệ trong gia đình chúng tôi đều học được những bài học bổ ích từ người lớn tuổi.
+family,childhood,n,B1,/ˈtʃaɪldhʊd/,"tuổi thơ, thời thơ ấu",She spent a happy childhood living with her grandparents in the countryside.,Cô ấy đã có một tuổi thơ hạnh phúc khi sống cùng ông bà ở vùng quê.
+family,responsibility,n,B1,/rɪˌspɑːnsəˈbɪləti/,trách nhiệm,Taking care of young children is a big responsibility for new parents.,Chăm sóc con nhỏ là một trách nhiệm lớn đối với những người mới làm cha mẹ.
+family,housework,n,B1,/ˈhaʊswɜːrk/,việc nhà,Every member of our family shares the housework on weekends.,Mọi thành viên trong gia đình chúng tôi đều chia sẻ việc nhà vào cuối tuần.
+family,support,v,B1,/səˈpɔːrt/,"ủng hộ, hỗ trợ, chu cấp",Good parents always support their children when they face difficult choices.,Cha mẹ tốt luôn ủng hộ con cái khi chúng đối mặt với những lựa chọn khó khăn.
+family,respect,v,B1,/rɪˈspekt/,"tôn trọng, kính trọng",Children should learn to respect their parents and listen to their advice.,Trẻ em nên học cách tôn trọng cha mẹ và lắng nghe lời khuyên của họ.
+family,encourage,v,B1,/ɪnˈkɜːrɪdʒ/,"động viên, khuyến khích",My parents always encourage me to try new things and never give up.,Bố mẹ tôi luôn động viên tôi thử những điều mới và không bao giờ bỏ cuộc.
+family,gather,v,B1,/ˈɡæðər/,"tụ họp, quây quần",Relatives from different cities gather at our house for the holiday dinner.,Họ hàng từ các thành phố khác nhau tụ họp tại nhà chúng tôi để ăn bữa tối ngày lễ.
+family,proud,adj,B1,/praʊd/,tự hào,Her parents felt very proud when she graduated from college with honors.,Bố mẹ cô ấy cảm thấy rất tự hào khi cô tốt nghiệp đại học loại giỏi.
+family,generous,adj,B1,/ˈdʒenərəs/,"hào phóng, rộng lượng",My uncle is very generous and often buys books for his nieces.,Chú tôi rất hào phóng và thường mua sách cho các cháu gái của mình.
+family,grateful,adj,B1,/ˈɡreɪtfəl/,biết ơn,I am deeply grateful to my mother for her endless love and patience.,Tôi vô cùng biết ơn mẹ vì tình yêu thương và sự kiên nhẫn vô bờ bến của bà.
+food_drink,bread,n,A1,/bred/,bánh mì,I eat fresh bread with butter and jam every morning.,Tôi ăn bánh mì tươi với bơ và mứt mỗi sáng.
+food_drink,soup,n,A1,/suːp/,"súp, canh",My mother cooks hot chicken soup when the weather is cold.,Mẹ tôi nấu súp gà nóng khi trời lạnh.
+food_drink,meat,n,A1,/miːt/,thịt,We buy fresh meat and vegetables from the local market.,Chúng tôi mua thịt tươi và rau củ ở chợ địa phương.
+food_drink,meal,n,A1,/miːl/,bữa ăn,Our family shares a warm meal together every evening at home.,Gia đình chúng tôi cùng nhau ăn một bữa cơm ấm áp mỗi tối ở nhà.
+food_drink,menu,n,A1,/ˈmenjuː/,thực đơn,The customer reads the menu carefully before choosing a dish.,Vị khách đọc kỹ thực đơn trước khi chọn món ăn.
+food_drink,coffee,n,A1,/ˈkɔːfi/,cà phê,He drinks a cup of black coffee after breakfast every day.,Anh ấy uống một tách cà phê đen sau bữa sáng mỗi ngày.
+food_drink,tea,n,A1,/tiː/,trà,My grandfather likes to drink hot green tea in the afternoon.,Ông tôi thích uống trà xanh nóng vào buổi chiều.
+food_drink,sugar,n,A1,/ˈʃʊɡər/,đường,She puts a little sugar into her milk tea.,Cô ấy cho một ít đường vào ly trà sữa của mình.
+food_drink,eat,v,A1,/iːt/,ăn,We usually eat rice and fish for dinner at seven.,Chúng tôi thường ăn cơm và cá vào bữa tối lúc bảy giờ.
+food_drink,drink,v,A1,/drɪŋk/,uống,Children should drink clean water and fresh milk every day.,Trẻ em nên uống nước sạch và sữa tươi mỗi ngày.
+food_drink,cook,v,A1,/kʊk/,"nấu, nấu ăn",I often cook simple meals for my family on weekends.,Tôi thường nấu những bữa ăn đơn giản cho gia đình vào cuối tuần.
+food_drink,thirsty,adj,A1,/ˈθɜːrsti/,khát nước,I feel very thirsty after walking in the sun for an hour.,Tôi cảm thấy rất khát nước sau khi đi bộ dưới nắng một tiếng.
+food_drink,waiter,n,A2,/ˈweɪtər/,"người phục vụ, bồi bàn",The friendly waiter brings two glasses of cold water to our table.,Người phục vụ thân thiện mang hai ly nước lạnh đến bàn của chúng tôi.
+food_drink,chef,n,A2,/ʃef/,đầu bếp,The head chef prepares special seafood dishes for dinner tonight.,Bếp trưởng chuẩn bị các món hải sản đặc biệt cho bữa tối nay.
+food_drink,dessert,n,A2,/dɪˈzɜːrt/,món tráng miệng,We ordered chocolate cake and ice cream for dessert.,Chúng tôi đã gọi bánh sô cô la và kem cho món tráng miệng.
+food_drink,sauce,n,A2,/sɔːs/,"nước sốt, nước chấm",She makes a delicious tomato sauce for the pasta.,Cô ấy làm một loại nước sốt cà chua ngon cho món mì Ý.
+food_drink,oil,n,A2,/ɔɪl/,dầu ăn,Heat a little cooking oil in the pan before adding garlic.,Làm nóng một ít dầu ăn trong chảo trước khi cho tỏi vào.
+food_drink,bowl,n,A2,/boʊl/,"bát, tô",I would like a big bowl of vegetable soup for lunch.,Tôi muốn một tô súp rau củ lớn cho bữa trưa.
+food_drink,plate,n,A2,/pleɪt/,đĩa,Please put the warm bread on a clean white plate.,Làm ơn đặt bánh mì ấm lên một chiếc đĩa trắng sạch.
+food_drink,spoon,n,A2,/spuːn/,"thìa, muỗng",Use a clean spoon to stir the sugar into your coffee.,Hãy dùng một chiếc thìa sạch để khuấy đường vào cà phê của bạn.
+food_drink,fork,n,A2,/fɔːrk/,"dĩa, nĩa",People in many countries eat salad and pasta with a fork.,Người dân ở nhiều nước ăn salad và mì ống bằng dĩa.
+food_drink,knife,n,A2,/naɪf/,dao,Be careful when you cut fruit with a sharp knife.,Hãy cẩn thận khi bạn cắt trái cây bằng một con dao sắc.
+food_drink,boil,v,A2,/bɔɪl/,"luộc, đun sôi",You need to boil the water before making hot tea.,Bạn cần đun sôi nước trước khi pha trà nóng.
+food_drink,serve,v,A2,/sɜːrv/,"phục vụ, dọn ra",Waiters serve fresh fruit and coffee at the hotel breakfast.,Nhân viên phục vụ dọn trái cây tươi và cà phê vào bữa sáng ở khách sạn.
+food_drink,taste,v,A2,/teɪst/,"nếm, có vị",Please taste the soup and tell me if it needs salt.,Hãy nếm thử món súp và cho tôi biết nếu nó cần thêm muối.
+food_drink,smell,v,A2,/smel/,"ngửi, có mùi",The roasted chicken and herbs smell wonderful in the kitchen.,Món gà nướng và rau thơm có mùi thật tuyệt vời trong bếp.
+food_drink,sweet,adj,A2,/swiːt/,ngọt,I like sweet mangoes and bananas after my evening meal.,Tôi thích xoài ngọt và chuối sau bữa ăn tối.
+food_drink,fresh,adj,A2,/freʃ/,"tươi, tươi mới",Our family always buys fresh vegetables from the morning market.,Gia đình chúng tôi luôn mua rau củ tươi từ chợ buổi sáng.
+food_drink,ingredient,n,B1,/ɪnˈɡriːdiənt/,nguyên liệu,Fresh ginger is an important ingredient in this traditional fish dish.,Gừng tươi là một nguyên liệu quan trọng trong món cá truyền thống này.
+food_drink,flavor,n,B1,/ˈfleɪvər/,"hương vị, mùi vị",A little lemon juice gives the grilled fish a better flavor.,Một chút nước cốt chanh giúp món cá nướng có hương vị ngon hơn.
+food_drink,snack,n,B1,/snæk/,"đồ ăn nhẹ, bữa ăn nhẹ",Nuts and fresh fruit make a healthy snack between meals.,Các loại hạt và trái cây tươi là món ăn nhẹ lành mạnh giữa các bữa ăn.
+food_drink,flour,n,B1,/ˈflaʊər/,bột mì,We need white flour and eggs to make a birthday cake.,Chúng ta cần bột mì trắng và trứng để làm bánh sinh nhật.
+food_drink,bake,v,B1,/beɪk/,nướng (bằng lò),My sister likes to bake cookies and bread on weekend mornings.,Em gái tôi thích nướng bánh quy và bánh mì vào các buổi sáng cuối tuần.
+food_drink,fry,v,B1,/fraɪ/,"chiên, rán",We usually fry eggs in a small pan for breakfast.,Chúng tôi thường chiên trứng trong một chiếc chảo nhỏ cho bữa sáng.
+food_drink,mix,v,B1,/mɪks/,"trộn, pha",First mix the flour with milk and sugar in a large bowl.,Đầu tiên hãy trộn bột mì với sữa và đường trong một cái tô lớn.
+food_drink,pour,v,B1,/pɔːr/,"rót, đổ",Please pour some cold orange juice into the glass for me.,Làm ơn rót cho tôi một ít nước cam lạnh vào ly.
+food_drink,grill,v,B1,/ɡrɪl/,nướng (trên vỉ),We often grill meat and vegetables outdoors during family gatherings.,Chúng tôi thường nướng thịt và rau củ ngoài trời trong các buổi họp mặt gia đình.
+food_drink,spicy,adj,B1,/ˈspaɪsi/,cay,This noodle soup is too spicy because it has many chilies.,Món mì nước này quá cay vì có nhiều ớt.
+food_drink,sour,adj,B1,/ˈsaʊər/,chua,Fresh lemons have a sour taste so we often add sugar.,Chanh tươi có vị chua nên chúng tôi thường thêm đường.
+food_drink,frozen,adj,B1,/ˈfroʊzən/,đông lạnh,Some people buy frozen vegetables because they stay fresh longer.,Một số người mua rau củ đông lạnh vì chúng giữ được độ tươi lâu hơn.
+travel,plane,n,A1,/pleɪn/,máy bay,We will take a fast plane to the southern island tomorrow.,Ngày mai chúng tôi sẽ đi máy bay nhanh tới hòn đảo phía nam.
+travel,bus,n,A1,/bʌs/,xe buýt,Tourists can catch a city bus right outside the main station.,Du khách có thể bắt xe buýt thành phố ngay bên ngoài nhà ga chính.
+travel,taxi,n,A1,/ˈtæksi/,xe taxi,It is easy to call a taxi near the airport exit.,Rất dễ gọi một chiếc xe taxi gần lối ra sân bay.
+travel,flight,n,A1,/flaɪt/,chuyến bay,Our morning flight leaves early so we must wake up at five.,Chuyến bay buổi sáng của chúng tôi khởi hành sớm nên chúng tôi phải dậy lúc năm giờ.
+travel,station,n,A1,/ˈsteɪʃən/,"nhà ga, trạm",Many passengers wait inside the train station with their heavy bags.,Nhiều hành khách đợi bên trong nhà ga tàu hỏa với những chiếc túi nặng.
+travel,trip,n,A1,/trɪp/,chuyến đi,My friends and I are planning a short trip this weekend.,Tôi và các bạn đang lên kế hoạch cho một chuyến đi ngắn vào cuối tuần này.
+travel,vacation,n,A1,/veɪˈkeɪʃən/,kỳ nghỉ,Our family always goes to the beach for our summer vacation.,Gia đình chúng tôi luôn đi biển vào kỳ nghỉ hè.
+travel,island,n,A1,/ˈaɪlənd/,"đảo, hòn đảo",This quiet island is famous for its clean beaches and blue water.,Hòn đảo yên tĩnh này nổi tiếng với những bãi biển sạch và làn nước xanh.
+travel,fly,v,A1,/flaɪ/,bay,We usually fly to other countries when we have long holidays.,Chúng tôi thường bay đến các nước khác khi có kỳ nghỉ dài.
+travel,stay,v,A1,/steɪ/,"ở lại, lưu trú",They plan to stay in a small hotel near the sea.,Họ dự định lưu trú tại một khách sạn nhỏ gần biển.
+travel,arrive,v,A1,/əˈraɪv/,"đến, tới nơi",The evening train will arrive at the central station on time.,Chuyến tàu buổi tối sẽ tới ga trung tâm đúng giờ.
+travel,famous,adj,A1,/ˈfeɪməs/,nổi tiếng,This ancient city is very famous for its old bridges and markets.,Thành phố cổ này rất nổi tiếng với những cây cầu và khu chợ cũ.
+travel,passenger,n,A2,/ˈpæsɪndʒər/,hành khách,Every passenger must show a passport before getting on the plane.,Mỗi hành khách phải xuất trình hộ chiếu trước khi lên máy bay.
+travel,airline,n,A2,/ˈerlaɪn/,hãng hàng không,This airline offers cheap tickets for students during the summer season.,Hãng hàng không này cung cấp vé giá rẻ cho sinh viên trong mùa hè.
+travel,ship,n,A2,/ʃɪp/,"tàu thủy, con tàu",A large white ship carried hundreds of visitors across the ocean.,Một con tàu thủy lớn màu trắng đã chở hàng trăm du khách băng qua đại dương.
+travel,subway,n,A2,/ˈsʌbweɪ/,tàu điện ngầm,Taking the subway is the fastest way to travel across the city.,Đi tàu điện ngầm là cách nhanh nhất để di chuyển khắp thành phố.
+travel,tour,n,A2,/tʊr/,"chuyến tham quan, tour du lịch",We joined a walking tour to see the oldest streets in town.,Chúng tôi tham gia một chuyến tham quan đi bộ để ngắm những con phố cổ nhất thị trấn.
+travel,guide,n,A2,/ɡaɪd/,"hướng dẫn viên, sách hướng dẫn",Our local guide told us many interesting stories about the temple.,Hướng dẫn viên địa phương đã kể cho chúng tôi nghe nhiều câu chuyện thú vị về ngôi đền.
+travel,route,n,A2,/ruːt/,"tuyến đường, lộ trình",The driver chose a scenic mountain route with wonderful views.,Người tài xế đã chọn một tuyến đường núi đẹp với khung cảnh tuyệt vời.
+travel,coast,n,A2,/koʊst/,bờ biển,Many small fishing villages lie along the sunny eastern coast.,Nhiều làng chài nhỏ nằm dọc theo bờ biển phía đông đầy nắng.
+travel,travel,v,A2,/ˈtrævəl/,"du lịch, đi lại",Young people love to travel and learn about new places around the world.,Người trẻ thích đi du lịch và tìm hiểu về những vùng đất mới trên khắp thế giới.
+travel,book,v,A2,/bʊk/,đặt trước,You should book your hotel room early before the holiday begins.,Bạn nên đặt phòng khách sạn sớm trước khi kỳ nghỉ bắt đầu.
+travel,pack,v,A2,/pæk/,"đóng gói, xếp đồ",Remember to pack warm clothes and comfortable shoes for your trip.,Hãy nhớ xếp quần áo ấm và giày thoải mái cho chuyến đi của bạn.
+travel,discover,v,A2,/dɪˈskʌvər/,"khám phá, tìm ra",We walked through narrow streets to discover hidden cafes and small shops.,Chúng tôi đi bộ qua những con phố nhỏ để khám phá những quán cà phê ẩn mình và cửa hàng nhỏ.
+travel,foreign,adj,A2,/ˈfɔːrən/,nước ngoài,Learning a few words in a foreign language helps when traveling.,Học vài từ bằng tiếng nước ngoài rất hữu ích khi đi du lịch.
+travel,crowded,adj,A2,/ˈkraʊdɪd/,đông đúc,The city market gets very crowded with tourists in the late afternoon.,Chợ thành phố trở nên rất đông đúc khách du lịch vào cuối buổi chiều.
+travel,comfortable,adj,A2,/ˈkʌmfərtəbəl/,"thoải mái, tiện nghi",The hotel room was clean and comfortable after our long journey.,Phòng khách sạn sạch sẽ và thoải mái sau hành trình dài của chúng tôi.
+travel,abroad,adv,A2,/əˈbrɔːd/,"ở nước ngoài, ra nước ngoài",My cousin hopes to travel abroad for the first time next year.,Em họ tôi hy vọng sẽ đi du lịch nước ngoài lần đầu tiên vào năm tới.
+travel,accommodation,n,B1,/əˌkɑːməˈdeɪʃən/,chỗ ở,Finding affordable accommodation near the beach can be hard in summer.,Việc tìm chỗ ở giá phải chăng gần biển có thể khó vào mùa hè.
+travel,arrival,n,B1,/əˈraɪvəl/,"sự đến nơi, giờ đến",We checked the screen for the arrival time of our flight.,Chúng tôi kiểm tra màn hình để xem giờ đến của chuyến bay.
+travel,departure,n,B1,/dɪˈpɑːrtʃər/,"sự khởi hành, giờ khởi hành",Passengers should reach the gate thirty minutes before departure.,Hành khách nên đến cổng lên máy bay ba mươi phút trước giờ khởi hành.
+travel,attraction,n,B1,/əˈtrækʃən/,điểm tham quan,The old royal palace is the most popular attraction in the city.,Cung điện hoàng gia cổ là điểm tham quan nổi tiếng nhất trong thành phố.
+travel,ferry,n,B1,/ˈferi/,phà,We took a small ferry across the river to reach the village.,Chúng tôi đi một chuyến phà nhỏ qua sông để tới ngôi làng.
+travel,souvenir,n,B1,/ˌsuːvəˈnɪr/,quà lưu niệm,She bought a handmade wooden key chain as a souvenir for her sister.,Cô ấy mua một chiếc móc khóa gỗ làm thủ công làm quà lưu niệm cho em gái.
+travel,explore,v,B1,/ɪkˈsplɔːr/,khám phá,Tourists often rent bicycles to explore the countryside at their own pace.,Du khách thường thuê xe đạp để khám phá vùng nông thôn theo nhịp độ riêng của họ.
+travel,board,v,B1,/bɔːrd/,"lên tàu xe, lên máy bay",Passengers will board the plane at gate twelve in ten minutes.,Hành khách sẽ lên máy bay tại cổng số mười hai trong mười phút nữa.
+travel,land,v,B1,/lænd/,hạ cánh,Our plane is going to land at the international airport soon.,Máy bay của chúng tôi sắp hạ cánh tại sân bay quốc tế.
+travel,convenient,adj,B1,/kənˈviːniənt/,"thuận tiện, tiện lợi",Staying near a subway station is very convenient for city sightseeing.,Ở gần ga tàu điện ngầm rất thuận tiện cho việc tham quan thành phố.
+travel,peaceful,adj,B1,/ˈpiːsfəl/,"yên bình, thanh bình",We spent two days in a peaceful mountain village away from traffic.,Chúng tôi đã dành hai ngày ở một ngôi làng miền núi yên bình tránh xa xe cộ.
+travel,cultural,adj,B1,/ˈkʌltʃərəl/,thuộc văn hóa,Visiting local museums and festivals offers a rich cultural experience.,Tham quan bảo tàng và lễ hội địa phương mang lại trải nghiệm văn hóa phong phú.
+work,work,v,A1,/wɜːrk/,làm việc,My parents work in a small bank near our neighborhood.,Bố mẹ tôi làm việc tại một ngân hàng nhỏ gần khu phố chúng tôi.
+work,worker,n,A1,/ˈwɜːrkər/,"công nhân, người lao động",Every worker in this building wears a white safety helmet.,Mỗi công nhân trong tòa nhà này đều đội một chiếc mũ bảo hộ màu trắng.
+work,company,n,A1,/ˈkʌmpəni/,công ty,She found a good job at an international computer company.,Cô ấy đã tìm được một công việc tốt tại một công ty máy tính quốc tế.
+work,business,n,A1,/ˈbɪznəs/,"kinh doanh, doanh nghiệp",Our family runs a small tea business in the city center.,Gia đình chúng tôi điều hành một doanh nghiệp trà nhỏ ở trung tâm thành phố.
+work,career,n,A1,/kəˈrɪr/,"sự nghiệp, nghề nghiệp",He wants to build a long career in hotel management.,Anh ấy muốn xây dựng một sự nghiệp lâu dài trong ngành quản lý khách sạn.
+work,desk,n,A1,/desk/,bàn làm việc,I keep my notebook and calendar neatly on my office desk.,Tôi đặt sổ tay và lịch gọn gàng trên bàn làm việc ở văn phòng.
+work,skill,n,A1,/skɪl/,kỹ năng,Good communication is an important skill for every office worker.,Giao tiếp tốt là một kỹ năng quan trọng đối với mỗi nhân viên văn phòng.
+work,report,n,A1,/rɪˈpɔːrt/,"báo cáo, bản báo cáo",Please send the weekly sales report to our manager before noon.,Vui lòng gửi báo cáo bán hàng hằng tuần cho quản lý của chúng ta trước buổi trưa.
+work,break,n,A1,/breɪk/,"giờ giải lao, giờ nghỉ",The office staff usually take a short coffee break at ten.,Nhân viên văn phòng thường nghỉ giải lao uống cà phê ngắn vào lúc mười giờ.
+work,prepare,v,A1,/prɪˈper/,chuẩn bị,I need to prepare some slides for the morning team meeting.,Tôi cần chuẩn bị một vài trang trình chiếu cho cuộc họp nhóm buổi sáng.
+work,finish,v,A1,/ˈfɪnɪʃ/,"hoàn thành, kết thúc",We must finish this customer project before the end of the day.,Chúng ta phải hoàn thành dự án khách hàng này trước khi hết ngày.
+work,busy,adj,A1,/ˈbɪzi/,bận rộn,Our manager is always busy with phone calls and meetings every morning.,Quản lý của chúng tôi luôn bận rộn với các cuộc gọi và cuộc họp mỗi sáng.
+work,boss,n,A2,/bɔːs/,"sếp, ông chủ",My boss always listens carefully to new ideas from the team.,Sếp của tôi luôn lắng nghe cẩn thận những ý tưởng mới từ cả nhóm.
+work,employee,n,A2,/ɪmˈplɔɪiː/,"nhân viên, người lao động",Every new employee receives helpful training during the first week.,Mỗi nhân viên mới đều được đào tạo hữu ích trong tuần đầu tiên.
+work,department,n,A2,/dɪˈpɑːrtmənt/,"phòng ban, bộ phận",She works in the marketing department on the third floor.,Cô ấy làm việc ở phòng tiếp thị trên tầng ba.
+work,factory,n,A2,/ˈfæktəri/,"nhà máy, xí nghiệp",Over two hundred people work in this modern car factory.,Hơn hai trăm người làm việc trong nhà máy sản xuất ô tô hiện đại này.
+work,task,n,A2,/tæsk/,"nhiệm vụ, công việc",Checking emails is my very first task every morning at work.,Kiểm tra email là nhiệm vụ đầu tiên của tôi mỗi sáng tại chỗ làm.
+work,goal,n,A2,/ɡoʊl/,mục tiêu,Our main goal this year is to improve customer service.,Mục tiêu chính của chúng tôi năm nay là cải thiện dịch vụ khách hàng.
+work,schedule,n,A2,/ˈskedʒuːl/,"lịch trình, thời gian biểu",Please check the daily schedule before planning your next meeting.,Vui lòng kiểm tra lịch trình hằng ngày trước khi lên kế hoạch cho cuộc họp tiếp theo.
+work,training,n,A2,/ˈtreɪnɪŋ/,"đào tạo, huấn luyện",The company provides free computer training for all office workers.,Công ty cung cấp khóa đào tạo máy tính miễn phí cho tất cả nhân viên văn phòng.
+work,experience,n,A2,/ɪkˈspɪriəns/,kinh nghiệm,You need two years of office experience to get this job.,Bạn cần hai năm kinh nghiệm văn phòng để nhận được công việc này.
+work,earn,v,A2,/ɜːrn/,"kiếm được, thu nhập",Workers can earn extra money when they work on holidays.,Người lao động có thể kiếm thêm tiền khi làm việc vào các ngày lễ.
+work,apply,v,A2,/əˈplaɪ/,"nộp đơn, ứng tuyển",Many college graduates apply for jobs at large technology companies.,Nhiều sinh viên tốt nghiệp đại học nộp đơn xin việc tại các công ty công nghệ lớn.
+work,manage,v,A2,/ˈmænɪdʒ/,"quản lý, điều hành",She knows how to manage a busy team very effectively.,Cô ấy biết cách quản lý một nhóm bận rộn rất hiệu quả.
+work,organize,v,A2,/ˈɔːrɡənaɪz/,"tổ chức, sắp xếp",We should organize our project files neatly before the meeting starts.,Chúng ta nên sắp xếp các tệp dự án gọn gàng trước khi cuộc họp bắt đầu.
+work,achieve,v,A2,/əˈtʃiːv/,đạt được,Our team worked together and managed to achieve great results.,Nhóm chúng tôi đã làm việc cùng nhau và đạt được những kết quả tuyệt vời.
+work,successful,adj,A2,/səkˈsesfəl/,thành công,With hard work and patience he built a successful small business.,Nhờ làm việc chăm chỉ và kiên nhẫn anh ấy đã xây dựng được một doanh nghiệp nhỏ thành công.
+work,creative,adj,A2,/kriˈeɪtɪv/,sáng tạo,Our company is looking for creative people to design new products.,Công ty chúng tôi đang tìm kiếm những người sáng tạo để thiết kế sản phẩm mới.
+work,staff,n,B1,/stæf/,"nhân viên, đội ngũ nhân sự",All staff must attend the safety meeting tomorrow morning.,Toàn bộ nhân viên phải tham dự cuộc họp an toàn vào sáng mai.
+work,profession,n,B1,/prəˈfeʃən/,nghề nghiệp,Teaching is a rewarding profession that helps young people grow.,Giảng dạy là một nghề nghiệp ý nghĩa giúp người trẻ trưởng thành.
+work,application,n,B1,/ˌæpləˈkeɪʃən/,"đơn xin việc, hồ sơ ứng tuyển",Please send your job application and resume before the final deadline.,Vui lòng gửi đơn xin việc và sơ yếu lý lịch trước hạn chót cuối cùng.
+work,appointment,n,B1,/əˈpɔɪntmənt/,"cuộc hẹn, lịch hẹn",I have an important appointment with a new client at three.,Tôi có một cuộc hẹn quan trọng với một khách hàng mới lúc ba giờ.
+work,presentation,n,B1,/ˌprezenˈteɪʃən/,bài thuyết trình,She gave a clear presentation about the new marketing plan.,Cô ấy đã có một bài thuyết trình rõ ràng về kế hoạch tiếp thị mới.
+work,effort,n,B1,/ˈefərt/,"nỗ lực, sự cố gắng",The manager thanked everyone for their great effort on the project.,Người quản lý đã cảm ơn mọi người vì nỗ lực tuyệt vời của họ cho dự án.
+work,hire,v,B1,/ˈhaɪər/,"thuê, tuyển dụng",The company plans to hire five more engineers next month.,Công ty dự định tuyển thêm năm kỹ sư vào tháng tới.
+work,promote,v,B1,/prəˈmoʊt/,thăng chức,The director decided to promote her to senior team leader.,Giám đốc đã quyết định thăng chức cho cô ấy lên trưởng nhóm cấp cao.
+work,retire,v,B1,/rɪˈtaɪər/,nghỉ hưu,My uncle plans to retire after working for thirty years.,Chú tôi dự định nghỉ hưu sau ba mươi năm làm việc.
+work,responsible,adj,B1,/rɪˈspɑːnsəbəl/,có trách nhiệm,Each team member is responsible for checking their own work carefully.,Mỗi thành viên trong nhóm đều có trách nhiệm kiểm tra kỹ công việc của mình.
+work,experienced,adj,B1,/ɪkˈspɪriənst/,có kinh nghiệm,We need an experienced driver to deliver goods across the city.,Chúng tôi cần một tài xế có kinh nghiệm để giao hàng khắp thành phố.
+work,ambitious,adj,B1,/æmˈbɪʃəs/,"tham vọng, có hoài bão",Young and ambitious workers often take extra courses to build their skills.,Những nhân viên trẻ có hoài bão thường học thêm các khóa để nâng cao kỹ năng.
+technology,phone,n,A1,/foʊn/,điện thoại,I put my phone on the desk while I am studying.,Tôi đặt điện thoại trên bàn trong khi đang học.
+technology,email,n,A1,/ˈiːmeɪl/,"thư điện tử, email",Please check your email every morning for important school messages.,Vui lòng kiểm tra thư điện tử mỗi sáng để xem tin nhắn quan trọng của trường.
+technology,camera,n,A1,/ˈkæmərə/,máy ảnh,My brother bought a small digital camera before our summer trip.,Anh trai tôi đã mua một chiếc máy ảnh kỹ thuật số nhỏ trước chuyến đi hè.
+technology,video,n,A1,/ˈvɪdioʊ/,video,We watched a short cooking video on the tablet last night.,Tối qua chúng tôi đã xem một video nấu ăn ngắn trên máy tính bảng.
+technology,television,n,A1,/ˈteləvɪʒən/,"ti vi, truyền hình",Our family watches the evening news together on television.,Gia đình chúng tôi cùng nhau xem tin tức buổi tối trên ti vi.
+technology,message,n,A1,/ˈmesɪdʒ/,tin nhắn,She sent a quick message to tell me about the meeting.,Cô ấy đã gửi một tin nhắn nhanh để báo cho tôi về cuộc họp.
+technology,machine,n,A1,/məˈʃiːn/,"máy móc, cái máy",This washing machine saves our family a lot of time.,Chiếc máy giặt này giúp gia đình chúng tôi tiết kiệm rất nhiều thời gian.
+technology,send,v,A1,/send/,gửi,Can you send those holiday photos to my phone right now?,Bạn có thể gửi những bức ảnh kỳ nghỉ đó vào điện thoại của tôi ngay bây giờ không?
+technology,share,v,A1,/ʃer/,chia sẻ,Students often share useful study websites with their classmates.,Học sinh thường chia sẻ các trang web học tập hữu ích với bạn cùng lớp.
+technology,modern,adj,A1,/ˈmɑːdərn/,hiện đại,People use modern phones to work and learn from almost anywhere.,Mọi người sử dụng điện thoại hiện đại để làm việc và học tập từ hầu khắp mọi nơi.
+technology,useful,adj,A1,/ˈjuːsfəl/,"hữu ích, có ích",This free dictionary app is very useful for learning new words.,Ứng dụng từ điển miễn phí này rất hữu ích cho việc học từ mới.
+technology,fast,adj,A1,/fæst/,nhanh,We need a fast internet connection to watch clear videos online.,Chúng tôi cần kết nối mạng nhanh để xem video rõ nét trực tuyến.
+technology,technology,n,A2,/tekˈnɑːlədʒi/,công nghệ,New technology makes daily communication faster and easier for everyone.,Công nghệ mới giúp việc giao tiếp hằng ngày nhanh hơn và dễ dàng hơn cho mọi người.
+technology,device,n,A2,/dɪˈvaɪs/,thiết bị,Each student brings a small electronic device to the computer lab.,Mỗi học sinh mang theo một thiết bị điện tử nhỏ đến phòng máy tính.
+technology,network,n,A2,/ˈnetwɜːrk/,"mạng, mạng lưới",The office wireless network stopped working for ten minutes this morning.,Mạng không dây ở văn phòng đã ngừng hoạt động mười phút sáng nay.
+technology,data,n,A2,/ˈdeɪtə/,dữ liệu,Always keep a backup copy of your important personal data.,Hãy luôn giữ một bản sao lưu cho dữ liệu cá nhân quan trọng của bạn.
+technology,printer,n,A2,/ˈprɪntər/,máy in,The color printer ran out of paper before our team meeting.,Máy in màu đã hết giấy trước cuộc họp nhóm của chúng tôi.
+technology,radio,n,A2,/ˈreɪdioʊ/,"đài phát thanh, máy thu thanh",My father listens to music and weather reports on the radio.,Bố tôi nghe nhạc và bản tin thời tiết trên đài phát thanh.
+technology,electricity,n,A2,/ɪˌlekˈtrɪsəti/,điện,Computers and home machines cannot work without steady electricity.,Máy tính và máy móc trong nhà không thể hoạt động nếu thiếu điện ổn định.
+technology,equipment,n,A2,/ɪˈkwɪpmənt/,thiết bị,The school bought new sound equipment for the main hall.,Nhà trường đã mua thiết bị âm thanh mới cho hội trường chính.
+technology,text,v,A2,/tekst/,nhắn tin,Please text me when you arrive safely at the train station.,Hãy nhắn tin cho tôi khi bạn đến nhà ga an toàn nhé.
+technology,search,v,A2,/sɜːrtʃ/,"tìm kiếm, tra cứu",Many students search online to find information for their science projects.,Nhiều học sinh tìm kiếm trực tuyến để lấy thông tin cho dự án khoa học.
+technology,save,v,A2,/seɪv/,lưu (tệp),Remember to save your document often so you never lose work.,Hãy nhớ lưu tài liệu thường xuyên để không bao giờ bị mất bài.
+technology,connect,v,A2,/kəˈnekt/,kết nối,You can connect your wireless headphones to the laptop in seconds.,Bạn có thể kết nối tai nghe không dây với máy tính xách tay trong vài giây.
+technology,print,v,A2,/prɪnt/,in,Could you print two copies of this report for the meeting?,Bạn có thể in hai bản của báo cáo này cho cuộc họp được không?
+technology,digital,adj,A2,/ˈdɪdʒɪtəl/,kỹ thuật số,Our local library offers thousands of free digital books for readers.,Thư viện địa phương cung cấp hàng nghìn cuốn sách kỹ thuật số miễn phí cho độc giả.
+technology,electronic,adj,A2,/ɪˌlekˈtrɑːnɪk/,điện tử,You must turn off all electronic devices before the plane takes off.,Bạn phải tắt mọi thiết bị điện tử trước khi máy bay cất cánh.
+technology,electric,adj,A2,/ɪˈlektrɪk/,chạy bằng điện,More families are choosing quiet electric cars to protect the environment.,Ngày càng nhiều gia đình chọn ô tô chạy bằng điện yên tĩnh để bảo vệ môi trường.
+technology,file,n,B1,/faɪl/,"tệp, tập tin",Please attach the homework file before sending your email to the teacher.,Vui lòng đính kèm tệp bài tập về nhà trước khi gửi email cho giáo viên.
+technology,system,n,B1,/ˈsɪstəm/,hệ thống,The hospital uses a new computer system to store patient records safely.,Bệnh viện sử dụng một hệ thống máy tính mới để lưu trữ hồ sơ bệnh nhân an toàn.
+technology,connection,n,B1,/kəˈnekʃən/,kết nối,A strong internet connection is necessary for smooth online video calls.,Kết nối internet mạnh là cần thiết cho các cuộc gọi video trực tuyến mượt mà.
+technology,robot,n,B1,/ˈroʊbɑːt/,"rô bốt, người máy",A small cleaning robot helps keep the living room floor clean every day.,Một con rô bốt dọn dẹp nhỏ giúp giữ sàn phòng khách sạch sẽ mỗi ngày.
+technology,keyboard,n,B1,/ˈkiːbɔːrd/,bàn phím,I need a quiet keyboard because I type reports late at night.,Tôi cần một chiếc bàn phím êm vì tôi đánh máy báo cáo vào đêm muộn.
+technology,laptop,n,B1,/ˈlæptɑːp/,máy tính xách tay,She carries her lightweight laptop in a backpack to college every day.,Cô ấy mang chiếc máy tính xách tay nhẹ trong ba lô đến trường đại học mỗi ngày.
+technology,click,v,B1,/klɪk/,"nhấp chuột, nhấn",Just click the green button on the screen to start the download.,Chỉ cần nhấp vào nút màu xanh lá trên màn hình để bắt đầu tải xuống.
+technology,upload,v,B1,/ˌʌpˈloʊd/,tải lên,It takes only two minutes to upload these photos to the website.,Chỉ mất hai phút để tải những bức ảnh này lên trang web.
+technology,delete,v,B1,/dɪˈliːt/,xóa,I had to delete old videos to make space on my phone.,Tôi đã phải xóa các video cũ để tạo dung lượng trống trên điện thoại.
+technology,install,v,B1,/ɪnˈstɔːl/,cài đặt,You should only install useful programs from official and safe websites.,Bạn chỉ nên cài đặt các chương trình hữu ích từ những trang web chính thức và an toàn.
+technology,charge,v,B1,/tʃɑːrdʒ/,"sạc, nạp điện",Do not forget to charge your phone battery before the long flight.,Đừng quên sạc pin điện thoại trước chuyến bay dài nhé.
+technology,advanced,adj,B1,/ədˈvænst/,"tiên tiến, hiện đại",Scientists use advanced tools to study weather changes around the world.,Các nhà khoa học sử dụng những công cụ tiên tiến để nghiên cứu biến đổi thời tiết trên thế giới.
+health,body,n,A1,/ˈbɑːdi/,cơ thể,Regular exercise and good sleep keep your body strong and healthy.,Tập thể dục đều đặn và ngủ ngon giúp cơ thể bạn khỏe mạnh.
+health,health,n,A1,/helθ/,sức khỏe,Eating fresh vegetables and fruit every day is good for your health.,Ăn rau củ và trái cây tươi mỗi ngày rất tốt cho sức khỏe của bạn.
+health,nurse,n,A1,/nɜːrs/,y tá,The kind nurse checked my fever and gave me warm water.,Cô y tá tốt bụng đã kiểm tra cơn sốt và đưa cho tôi nước ấm.
+health,diet,n,A1,/ˈdaɪət/,"chế độ ăn uống, chế độ ăn kiêng",A balanced diet includes plenty of fresh vegetables and clean water.,Một chế độ ăn uống cân bằng bao gồm nhiều rau củ tươi và nước sạch.
+health,tooth,n,A1,/tuːθ/,răng,She went to the clinic because one back tooth started hurting.,Cô ấy đã đến phòng khám vì một chiếc răng hàm bắt đầu đau.
+health,cold,n,A1,/koʊld/,cảm lạnh,Drink hot lemon tea and stay warm when you catch a cold.,Hãy uống trà chanh nóng và giữ ấm khi bạn bị cảm lạnh.
+health,eye,n,A1,/aɪ/,mắt,Reading in dark rooms can make your left eye feel tired.,Đọc sách trong phòng tối có thể khiến mắt trái của bạn cảm thấy mỏi.
+health,feel,v,A1,/fiːl/,cảm thấy,I always feel much better after drinking water and sleeping well.,Tôi luôn cảm thấy khỏe hơn nhiều sau khi uống nước và ngủ ngon.
+health,wash,v,A1,/wɑːʃ/,rửa,Always wash your hands with soap before eating any meal.,Luôn rửa tay bằng xà phòng trước khi ăn bất kỳ bữa ăn nào.
+health,check,v,A1,/tʃek/,kiểm tra,The doctor will check your heart and lungs during the visit.,Bác sĩ sẽ kiểm tra tim và phổi của bạn trong buổi khám.
+health,sick,adj,A1,/sɪk/,"ốm, bị bệnh",He stayed home from work today because he felt very sick.,Hôm nay anh ấy nghỉ làm ở nhà vì cảm thấy rất ốm.
+health,tired,adj,A1,/ˈtaɪərd/,"mệt, mệt mỏi",You look tired so you should go to bed early tonight.,Bạn trông mệt mỏi nên tối nay hãy đi ngủ sớm đi.
+health,dentist,n,A2,/ˈdentɪst/,nha sĩ,You should visit the dentist twice a year to check your teeth.,Bạn nên đến gặp nha sĩ hai lần một năm để kiểm tra răng.
+health,patient,n,A2,/ˈpeɪʃənt/,bệnh nhân,The nurse gave the young patient a glass of water and medicine.,Y tá đã đưa cho bệnh nhân trẻ một ly nước và thuốc.
+health,pain,n,A2,/peɪn/,"cơn đau, sự đau đớn",She felt a sharp pain in her knee after falling down.,Cô ấy cảm thấy một cơn đau nhói ở đầu gối sau khi bị ngã.
+health,disease,n,A2,/dɪˈziːz/,"bệnh, bệnh tật",Clean drinking water helps prevent the spread of serious disease.,Nước uống sạch giúp ngăn ngừa sự lây lan của bệnh tật nghiêm trọng.
+health,heart,n,A2,/hɑːrt/,tim,Daily walking and swimming are very good exercises for your heart.,Đi bộ và bơi lội hằng ngày là những bài tập rất tốt cho tim của bạn.
+health,blood,n,A2,/blʌd/,máu,The doctor took a small blood sample for a health test.,Bác sĩ đã lấy một mẫu máu nhỏ để làm xét nghiệm sức khỏe.
+health,stomach,n,A2,/ˈstʌmək/,"dạ dày, bụng",Eating too fast or too late at night can upset your stomach.,Ăn quá nhanh hoặc quá muộn vào buổi tối có thể làm khó chịu dạ dày.
+health,skin,n,A2,/skɪn/,da,Drink enough water every day to keep your skin soft and healthy.,Uống đủ nước mỗi ngày để giữ cho làn da của bạn mềm mại và khỏe mạnh.
+health,temperature,n,A2,/ˈtemprətʃər/,"nhiệt độ, thân nhiệt",The nurse checked my body temperature before giving me any medicine.,Y tá đã kiểm tra thân nhiệt của tôi trước khi cho tôi uống thuốc.
+health,stress,n,A2,/stres/,"căng thẳng, áp lực",Listening to quiet music helps reduce stress after a busy workday.,Nghe nhạc êm dịu giúp giảm căng thẳng sau một ngày làm việc bận rộn.
+health,habit,n,A2,/ˈhæbɪt/,thói quen,Going to bed at the same time is a good health habit.,Đi ngủ đúng giờ mỗi ngày là một thói quen sức khỏe tốt.
+health,hurt,v,A2,/hɜːrt/,"đau, làm bị thương",My shoulders often hurt when I sit at a desk all day.,Vai tôi thường bị đau khi tôi ngồi ở bàn làm việc cả ngày.
+health,rest,v,A2,/rest/,nghỉ ngơi,You should stay in bed and rest until your fever goes down.,Bạn nên nằm trên giường và nghỉ ngơi cho đến khi hạ sốt.
+health,brush,v,A2,/brʌʃ/,chải (răng),Remember to brush your teeth after breakfast and before going to sleep.,Hãy nhớ đánh răng sau bữa sáng và trước khi đi ngủ.
+health,active,adj,A2,/ˈæktɪv/,"năng động, tích cực vận động",Older people stay healthy when they remain active every single day.,Người lớn tuổi giữ được sức khỏe khi họ duy trì vận động mỗi ngày.
+health,medical,adj,A2,/ˈmedɪkəl/,thuộc y tế,Always keep a basic medical kit at home for small injuries.,Luôn giữ một bộ dụng cụ y tế cơ bản ở nhà để xử lý vết thương nhỏ.
+health,treatment,n,B1,/ˈtriːtmənt/,"sự điều trị, cách chữa trị",With early medical treatment most patients get better within one week.,Với sự điều trị y tế sớm hầu hết bệnh nhân sẽ khỏe lại trong một tuần.
+health,emergency,n,B1,/ɪˈmɜːrdʒənsi/,"trường hợp khẩn cấp, cấp cứu",Call an ambulance right away if someone has a serious medical emergency.,Hãy gọi xe cứu thương ngay lập tức nếu ai đó gặp tình huống cấp cứu nghiêm trọng.
+health,operation,n,B1,/ˌɑːpəˈreɪʃən/,"ca phẫu thuật, cuộc mổ",The doctor explained the knee operation clearly to the worried patient.,Bác sĩ đã giải thích rõ ràng về ca phẫu thuật đầu gối cho bệnh nhân đang lo lắng.
+health,virus,n,B1,/ˈvaɪrəs/,vi rút,Washing your hands often is a simple way to stop a virus.,Rửa tay thường xuyên là một cách đơn giản để ngăn chặn vi rút.
+health,throat,n,B1,/θroʊt/,"cổ họng, họng",Drinking warm honey water can soothe a dry or painful throat.,Uống nước mật ong ấm có thể làm dịu cổ họng bị khô hoặc đau.
+health,fitness,n,B1,/ˈfɪtnəs/,"thể lực, sự khỏe mạnh",Swimming and cycling are fun activities that improve your overall fitness.,Bơi lội và đạp xe là những hoạt động thú vị giúp cải thiện thể lực tổng thể.
+health,weigh,v,B1,/weɪ/,cân nặng,Athletes often weigh themselves in the morning before eating breakfast.,Các vận động viên thường cân vào buổi sáng trước khi ăn sáng.
+health,breathe,v,B1,/briːð/,"thở, hít thở",Open the window so we can breathe fresh air every morning.,Hãy mở cửa sổ để chúng ta có thể hít thở không khí trong lành mỗi sáng.
+health,relax,v,B1,/rɪˈlæks/,thư giãn,Take ten minutes to close your eyes and relax after work.,Hãy dành mười phút nhắm mắt và thư giãn sau giờ làm việc.
+health,cough,v,B1,/kɔːf/,ho,Please cover your mouth with a tissue whenever you cough.,Vui lòng che miệng bằng khăn giấy mỗi khi bạn ho.
+health,weak,adj,B1,/wiːk/,"yếu, suy nhược",After three days with a high fever he still felt quite weak.,Sau ba ngày sốt cao anh ấy vẫn cảm thấy khá yếu.
+health,mental,adj,B1,/ˈmentəl/,thuộc tinh thần,Getting enough sleep is essential for both physical and mental health.,Ngủ đủ giấc rất cần thiết cho cả sức khỏe thể chất và tinh thần.
+education,school,n,A1,/skuːl/,"trường học, ngôi trường",Children walk to the local school together every weekday morning.,Trẻ em đi bộ cùng nhau đến trường học địa phương mỗi sáng trong tuần.
+education,class,n,A1,/klæs/,"lớp học, tiết học",Our morning science class begins at eight and ends at nine.,Lớp học khoa học buổi sáng của chúng tôi bắt đầu lúc tám giờ và kết thúc lúc chín giờ.
+education,classroom,n,A1,/ˈklæsruːm/,phòng học,The bright classroom has large windows and twenty clean wooden desks.,Phòng học sáng sủa có những khung cửa sổ lớn và hai mươi chiếc bàn gỗ sạch sẽ.
+education,lesson,n,A1,/ˈlesən/,bài học,Every student listens carefully during the morning reading lesson.,Mỗi học sinh đều lắng nghe chăm chú trong bài học đọc buổi sáng.
+education,science,n,A1,/ˈsaɪəns/,khoa học,Young learners enjoy doing simple experiments in their science class.,Những học sinh nhỏ tuổi thích làm các thí nghiệm đơn giản trong giờ khoa học.
+education,history,n,A1,/ˈhɪstəri/,lịch sử,We are reading interesting stories about ancient cities in history class.,Chúng tôi đang đọc những câu chuyện thú vị về các thành phố cổ trong giờ lịch sử.
+education,dictionary,n,A1,/ˈdɪkʃəneri/,từ điển,You can use a dictionary to check the meaning of new words.,Bạn có thể dùng từ điển để tra nghĩa của những từ mới.
+education,learn,v,A1,/lɜːrn/,học,Students learn how to solve difficult problems through daily practice.,Học sinh học cách giải quyết các bài toán khó thông qua việc luyện tập hằng ngày.
+education,teach,v,A1,/tiːtʃ/,"dạy, giảng dạy",Kind teachers help and teach young children to read and write.,Những giáo viên tốt bụng giúp đỡ và dạy trẻ nhỏ đọc và viết.
+education,study,v,A1,/ˈstʌdi/,"học, nghiên cứu",We always study together in the quiet library before final exams.,Chúng tôi luôn học cùng nhau trong thư viện yên tĩnh trước các kỳ thi cuối kỳ.
+education,explain,v,A1,/ɪkˈspleɪn/,giải thích,The teacher used simple examples to explain the difficult grammar rule.,Giáo viên đã dùng những ví dụ đơn giản để giải thích quy tắc ngữ pháp khó.
+education,easy,adj,A1,/ˈiːzi/,"dễ, dễ dàng",The first exercise in our workbook was very easy to finish.,Bài tập đầu tiên trong sách bài tập rất dễ để hoàn thành.
+education,education,n,A2,/ˌedʒuˈkeɪʃən/,giáo dục,Good education gives young people better chances for their future careers.,Nền giáo dục tốt mang lại cho người trẻ nhiều cơ hội hơn cho sự nghiệp tương lai.
+education,knowledge,n,A2,/ˈnɑːlɪdʒ/,"kiến thức, sự hiểu biết",Reading books every day helps students gain useful knowledge about the world.,Đọc sách mỗi ngày giúp học sinh tiếp thu kiến thức hữu ích về thế giới.
+education,math,n,A2,/mæθ/,toán học,He spends thirty minutes every evening solving math problems on paper.,Anh ấy dành ba mươi phút mỗi tối để giải các bài toán trên giấy.
+education,biology,n,A2,/baɪˈɑːlədʒi/,sinh học,In biology class today we learned how green plants make food.,Trong tiết sinh học hôm nay chúng tôi đã học cách cây xanh tạo ra thức ăn.
+education,chemistry,n,A2,/ˈkemɪstri/,hóa học,Students must wear safety glasses when they do experiments in chemistry.,Học sinh phải đeo kính bảo hộ khi làm thí nghiệm trong môn hóa học.
+education,essay,n,A2,/ˈeseɪ/,bài luận,Each student has to write a short essay about their favorite book.,Mỗi học sinh phải viết một bài luận ngắn về cuốn sách yêu thích của mình.
+education,lab,n,A2,/læb/,phòng thí nghiệm,Our science teacher took the class to the science lab this morning.,Giáo viên khoa học đã đưa cả lớp đến phòng thí nghiệm khoa học sáng nay.
+education,ability,n,A2,/əˈbɪləti/,"khả năng, năng lực",Practice helps students build the ability to speak clearly in public.,Luyện tập giúp học sinh xây dựng khả năng nói rõ ràng trước đám đông.
+education,research,n,A2,/ˈriːsɜːrtʃ/,nghiên cứu,She went to the university library to do research for her project.,Cô ấy đến thư viện đại học để làm nghiên cứu cho dự án của mình.
+education,pass,v,A2,/pæs/,"vượt qua, đỗ (kỳ thi)",If you study hard every day you will easily pass the exam.,Nếu bạn học chăm chỉ mỗi ngày bạn sẽ dễ dàng vượt qua kỳ thi.
+education,fail,v,A2,/feɪl/,"trượt, không đạt",Students who never review their lessons might fail the final test.,Những học sinh không bao giờ ôn bài có thể sẽ trượt bài kiểm tra cuối kỳ.
+education,borrow,v,A2,/ˈbɑːroʊ/,mượn,Students can borrow up to five books from the school library.,Học sinh có thể mượn tối đa năm cuốn sách từ thư viện trường.
+education,review,v,A2,/rɪˈvjuː/,"ôn tập, xem lại",Always review your class notes before going to sleep at night.,Hãy luôn ôn lại ghi chú trên lớp trước khi đi ngủ vào buổi tối.
+education,develop,v,A2,/dɪˈveləp/,phát triển,Reading different stories helps young students develop strong writing skills.,Đọc nhiều câu chuyện khác nhau giúp học sinh nhỏ phát triển kỹ năng viết tốt.
+education,clever,adj,A2,/ˈklevər/,"thông minh, lanh lợi",That clever student always finds quick ways to solve difficult puzzles.,Học sinh thông minh đó luôn tìm ra cách nhanh chóng để giải các câu đố khó.
+education,excellent,adj,A2,/ˈeksələnt/,xuất sắc,She received an excellent grade on her final history paper yesterday.,Cô ấy đã nhận được điểm số xuất sắc cho bài thi lịch sử cuối kỳ hôm qua.
+education,campus,n,B1,/ˈkæmpəs/,khuôn viên trường,The quiet university campus has green trees and a modern library.,Khuôn viên trường đại học yên tĩnh có nhiều cây xanh và một thư viện hiện đại.
+education,certificate,n,B1,/sərˈtɪfɪkət/,"chứng chỉ, giấy chứng nhận",Every student gets a completion certificate after finishing the language course.,Mỗi học sinh đều nhận được giấy chứng nhận hoàn thành sau khi kết thúc khóa học ngôn ngữ.
+education,qualification,n,B1,/ˌkwɑːləfɪˈkeɪʃən/,"bằng cấp, chứng chỉ chuyên môn",A teaching qualification is necessary if you want to work in schools.,Bằng cấp sư phạm là cần thiết nếu bạn muốn làm việc tại các trường học.
+education,notebook,n,B1,/ˈnoʊtbʊk/,"vở, sổ ghi chép",I write every new vocabulary word in my small blue notebook.,Tôi viết mọi từ vựng mới vào cuốn vở nhỏ màu xanh của mình.
+education,conclusion,n,B1,/kənˈkluːʒən/,"kết luận, phần kết",Write a clear conclusion at the end of your short essay.,Hãy viết một phần kết luận rõ ràng ở cuối bài luận ngắn của bạn.
+education,graduate,v,B1,/ˈɡrædʒueɪt/,tốt nghiệp,My older sister will graduate from university with a science degree next year.,Chị gái tôi sẽ tốt nghiệp đại học với tấm bằng khoa học vào năm tới.
+education,concentrate,v,B1,/ˈkɑːnsəntreɪt/,tập trung,It is hard to concentrate on homework when the television is loud.,Rất khó để tập trung làm bài tập về nhà khi ti vi mở to.
+education,translate,v,B1,/trænsˈleɪt/,dịch,Try to understand the whole sentence before you translate each single word.,Hãy cố gắng hiểu cả câu trước khi bạn dịch từng từ riêng lẻ.
+education,revise,v,B1,/rɪˈvaɪz/,"ôn tập, sửa lại (bài)",Students should revise their notes and practice quizzes before every major test.,Học sinh nên ôn lại ghi chú và làm bài luyện tập trước mỗi kỳ thi lớn.
+education,academic,adj,B1,/ˌækəˈdemɪk/,thuộc học thuật,She achieved great academic results during her four years at university.,Cô ấy đã đạt được kết quả học thuật xuất sắc trong bốn năm đại học.
+education,effective,adj,B1,/ɪˈfektɪv/,hiệu quả,Studying a little bit every day is an effective method for learning.,Học một chút mỗi ngày là một phương pháp hiệu quả để tiếp thu kiến thức.
+education,basic,adj,B1,/ˈbeɪsɪk/,cơ bản,Beginners should master basic grammar rules before writing long essays.,Người mới học nên nắm vững các quy tắc ngữ pháp cơ bản trước khi viết bài luận dài.
+nature,air,n,A1,/er/,không khí,Tall green trees give us clean air to breathe every day.,Những hàng cây xanh cao mang lại cho chúng ta không khí sạch để hít thở mỗi ngày.
+nature,sun,n,A1,/sʌn/,mặt trời,The bright yellow sun rises early in the eastern morning sky.,Mặt trời vàng rực mọc sớm trên bầu trời buổi sáng phía đông.
+nature,sky,n,A1,/skaɪ/,bầu trời,White birds fly high across the clear blue sky above us.,Những chú chim trắng bay cao ngang qua bầu trời xanh trong phía trên chúng ta.
+nature,snow,n,A1,/snoʊ/,tuyết,Thick white snow covers the quiet mountain tops during cold winters.,Lớp tuyết trắng dày phủ kín những đỉnh núi yên tĩnh vào mùa đông lạnh giá.
+nature,flower,n,A1,/ˈflaʊər/,"hoa, bông hoa",Each colorful flower in the garden attracts bees during warm spring.,Mỗi bông hoa rực rỡ trong vườn đều thu hút ong vào mùa xuân ấm áp.
+nature,plant,n,A1,/plænt/,"cây, thực vật",Every green plant needs enough sunlight and fresh water to stay healthy.,Mỗi loài thực vật xanh đều cần đủ ánh nắng và nước sạch để khỏe mạnh.
+nature,animal,n,A1,/ˈænɪməl/,động vật,A deep national forest gives every wild animal food and shelter.,Một khu rừng quốc gia rậm rạp cung cấp thức ăn và nơi trú ẩn cho mọi loài động vật hoang dã.
+nature,sea,n,A1,/siː/,biển,Cool evening breezes blow gently from the blue sea toward the beach.,Những làn gió mát buổi tối thổi nhẹ từ biển xanh hướng về bãi biển.
+nature,grow,v,A1,/ɡroʊ/,"mọc, phát triển",Young apple trees grow very fast when they get regular rain.,Những cây táo non phát triển rất nhanh khi được tưới mưa đều đặn.
+nature,climb,v,A1,/klaɪm/,"leo, trèo",Visitors love to climb the green hills early in the morning.,Du khách thích leo lên những ngọn đồi xanh vào sáng sớm.
+nature,warm,adj,A1,/wɔːrm/,ấm áp,Flowers open quickly when the spring weather becomes bright and warm.,Hoa nở nhanh chóng khi thời tiết mùa xuân trở nên tươi sáng và ấm áp.
+nature,natural,adj,A1,/ˈnætʃərəl/,tự nhiên,National parks protect the natural beauty of mountains and clean rivers.,Các công viên quốc gia bảo vệ vẻ đẹp tự nhiên của núi non và những dòng sông sạch.
+nature,nature,n,A2,/ˈneɪtʃər/,thiên nhiên,Spending quiet weekends in nature helps people relax and feel happier.,Dành những ngày cuối tuần yên tĩnh giữa thiên nhiên giúp mọi người thư giãn và vui vẻ hơn.
+nature,earth,n,A2,/ɜːrθ/,"đất, trái đất",Soft brown earth holds rainwater and helps small garden plants grow.,Lớp đất nâu mềm giữ nước mưa và giúp các cây nhỏ trong vườn phát triển.
+nature,lake,n,A2,/leɪk/,hồ,Tall pine trees stand around the peaceful blue lake near our town.,Những hàng thông cao đứng quanh mặt hồ xanh yên bình gần thị trấn của chúng tôi.
+nature,ocean,n,A2,/ˈoʊʃən/,đại dương,Millions of colorful fish and whales live deep inside the vast ocean.,Hàng triệu loài cá đầy màu sắc và cá voi sống sâu trong lòng đại dương bao la.
+nature,hill,n,A2,/hɪl/,"đồi, ngọn đồi",From the top of that grassy hill we can watch the sunset.,Từ đỉnh ngọn đồi đầy cỏ đó chúng ta có thể ngắm hoàng hôn.
+nature,valley,n,A2,/ˈvæli/,thung lũng,A clear silver river runs slowly through the green mountain valley.,Một dòng sông trong vắt chảy chầm chậm qua thung lũng núi xanh tươi.
+nature,desert,n,A2,/ˈdezərt/,sa mạc,Very few plants can survive in a hot and dry sandy desert.,Rất ít loài cây có thể sống sót ở một sa mạc cát nóng và khô cằn.
+nature,grass,n,A2,/ɡræs/,cỏ,Fresh morning rain left tiny water drops on the soft green grass.,Cơn mưa sáng tươi mát để lại những giọt nước nhỏ trên thảm cỏ xanh mềm.
+nature,cloud,n,A2,/klaʊd/,mây,A big dark gray cloud appeared quickly above the hills before the rain.,Một đám mây xám lớn xuất hiện nhanh chóng trên các ngọn đồi trước cơn mưa.
+nature,wind,n,A2,/wɪnd/,gió,A strong cold wind moved the tall tree branches during the night.,Một cơn gió lạnh mạnh làm lay động những cành cây cao suốt đêm.
+nature,pollution,n,A2,/pəˈluːʃən/,sự ô nhiễm,Using public buses helps reduce air pollution in crowded modern cities.,Đi xe buýt công cộng giúp giảm ô nhiễm không khí ở các thành phố hiện đại đông đúc.
+nature,blow,v,A2,/bloʊ/,thổi,Cool autumn winds often blow dry yellow leaves across the park path.,Những cơn gió thu mát mẻ thường thổi lá vàng khô khắp lối đi trong công viên.
+nature,destroy,v,A2,/dɪˈstrɔɪ/,"phá hủy, tàn phá",Heavy forest fires can quickly destroy the natural homes of many animals.,Cháy rừng lớn có thể nhanh chóng phá hủy môi trường sống tự nhiên của nhiều loài vật.
+nature,burn,v,A2,/bɜːrn/,"cháy, đốt cháy",Dry grass and dead leaves can easily burn during very hot summers.,Cỏ khô và lá rụng có thể dễ dàng bén cháy trong những mùa hè rất nóng.
+nature,dry,adj,A2,/draɪ/,"khô, khô hạn",The river becomes very shallow during the long dry season every year.,Con sông trở nên rất cạn vào mùa khô kéo dài hằng năm.
+nature,wet,adj,A2,/wet/,"ẩm ướt, ướt",The forest paths stay wet and slippery after heavy afternoon rain.,Những lối đi trong rừng vẫn ẩm ướt và trơn trượt sau cơn mưa lớn buổi chiều.
+nature,climate,n,B1,/ˈklaɪmət/,khí hậu,This coastal region enjoys a pleasant climate with warm sunny winters.,Vùng ven biển này có khí hậu dễ chịu với mùa đông ấm áp và đầy nắng.
+nature,storm,n,B1,/stɔːrm/,"bão, cơn bão",Fishermen stayed safely in the harbor because a big storm was approaching.,Các ngư dân ở lại cảng an toàn vì một cơn bão lớn đang tiến đến.
+nature,earthquake,n,B1,/ˈɜːrθkweɪk/,động đất,A sudden earthquake shook the mountain village early in the morning.,Một trận động đất bất ngờ đã làm rung chuyển ngôi làng miền núi vào sáng sớm.
+nature,wildlife,n,B1,/ˈwaɪldlaɪf/,động vật hoang dã,Protecting large forests helps save rare local wildlife from disappearing.,Bảo vệ những khu rừng lớn giúp cứu động vật hoang dã địa phương quý hiếm khỏi biến mất.
+nature,leaf,n,B1,/liːf/,lá cây,A single green leaf floated slowly down onto the quiet forest stream.,Một chiếc lá xanh đơn lẻ trôi chầm chậm xuống dòng suối rừng yên tĩnh.
+nature,seed,n,B1,/siːd/,hạt giống,You can plant a small flower seed in moist soil and water it.,Bạn có thể gieo một hạt giống hoa nhỏ vào đất ẩm và tưới nước cho nó.
+nature,freeze,v,B1,/friːz/,đóng băng,When winter temperatures drop low enough small mountain lakes begin to freeze.,Khi nhiệt độ mùa đông hạ xuống đủ thấp các hồ nhỏ trên núi bắt đầu đóng băng.
+nature,shine,v,B1,/ʃaɪn/,"chiếu sáng, tỏa sáng",When the clouds clear the bright sun will shine over the green valley.,Khi mây tan mặt trời rực rỡ sẽ tỏa sáng khắp thung lũng xanh.
+nature,flow,v,B1,/floʊ/,chảy,Fresh mountain streams flow down through forests and join the wide river.,Những dòng suối núi trong mát chảy xuống qua các khu rừng và hòa vào con sông rộng.
+nature,recycle,v,B1,/ˌriːˈsaɪkəl/,tái chế,Families can recycle glass bottles and paper to keep the environment clean.,Các gia đình có thể tái chế chai thủy tinh và giấy để giữ môi trường sạch sẽ.
+nature,calm,adj,B1,/kɑːm/,"yên ả, êm đềm",The ocean water looked completely calm under the pale morning sky.,Mặt nước đại dương trông hoàn toàn yên ả dưới bầu trời buổi sáng nhạt nắng.
+nature,environmental,adj,B1,/ɪnˌvaɪrənˈmentəl/,thuộc môi trường,Planting trees is a simple way to solve local environmental problems.,Trồng cây là một cách đơn giản để giải quyết các vấn đề môi trường tại địa phương.
+sports,sport,n,A1,/spɔːrt/,"thể thao, môn thể thao",Cycling in the park is a fun outdoor sport for the whole family.,Đạp xe trong công viên là một môn thể thao ngoài trời thú vị cho cả gia đình.
+sports,game,n,A1,/ɡeɪm/,"trận đấu, trò chơi",Our school basketball team played a very exciting game yesterday afternoon.,Đội bóng rổ trường chúng tôi đã chơi một trận đấu rất hấp dẫn chiều hôm qua.
+sports,ball,n,A1,/bɔːl/,quả bóng,The young boy kicked the soccer ball straight across the green grass.,Cậu bé đá quả bóng đá đi thẳng qua bãi cỏ xanh.
+sports,tennis,n,A1,/ˈtenɪs/,quần vợt,My sister and her friend play tennis together every weekend morning.,Em gái tôi và bạn của cô ấy chơi quần vợt cùng nhau mỗi sáng cuối tuần.
+sports,pool,n,A1,/puːl/,bể bơi,Many children learn to swim in the warm indoor pool at school.,Nhiều trẻ em học bơi ở bể bơi ấm trong nhà tại trường học.
+sports,gym,n,A1,/dʒɪm/,phòng tập thể dục,She goes to the local gym three evenings a week after work.,Cô ấy đến phòng tập thể dục địa phương ba buổi tối mỗi tuần sau giờ làm.
+sports,play,v,A1,/pleɪ/,"chơi, thi đấu",Students often play basketball on the outdoor court after finishing classes.,Học sinh thường chơi bóng rổ trên sân ngoài trời sau khi tan học.
+sports,run,v,A1,/rʌn/,chạy,I like to run slowly around the quiet park early in the morning.,Tôi thích chạy chậm quanh công viên yên tĩnh vào sáng sớm.
+sports,swim,v,A1,/swɪm/,bơi,Our family loves to swim in the clean ocean water during summer.,Gia đình chúng tôi thích bơi trong làn nước biển sạch vào mùa hè.
+sports,win,v,A1,/wɪn/,thắng,Every team practices hard because they all want to win the match.,Mỗi đội đều luyện tập chăm chỉ vì họ đều muốn thắng trận đấu.
+sports,lose,v,A1,/luːz/,thua,Even when our players lose a game they always shake hands politely.,Ngay cả khi các cầu thủ của chúng tôi thua một trận đấu họ luôn bắt tay lịch sự.
+sports,strong,adj,A1,/strɔːŋ/,"khỏe, mạnh mẽ",Swimmers need strong shoulders and arms to move quickly through water.,Vận động viên bơi lội cần đôi vai và cánh tay khỏe để di chuyển nhanh trong nước.
+sports,athlete,n,A2,/ˈæθliːt/,vận động viên,Each young athlete must eat healthy food and sleep enough every night.,Mỗi vận động viên trẻ phải ăn thực phẩm lành mạnh và ngủ đủ giấc mỗi đêm.
+sports,competition,n,A2,/ˌkɑːmpəˈtɪʃən/,"cuộc thi, giải đấu",Students from twelve schools entered the annual city swimming competition.,Học sinh từ mười hai trường đã tham gia cuộc thi bơi lội thường niên của thành phố.
+sports,field,n,A2,/fiːld/,sân cỏ,The two soccer teams ran onto the bright green field together.,Hai đội bóng đá cùng chạy ra sân cỏ xanh tươi.
+sports,fan,n,A2,/fæn/,người hâm mộ,Every loyal fan cheered loudly when the home team scored a goal.,Mỗi người hâm mộ trung thành đều reo hò lớn khi đội nhà ghi bàn.
+sports,golf,n,A2,/ɡɑːlf/,môn gôn,My grandfather enjoys playing golf with his old friends on sunny mornings.,Ông tôi thích chơi gôn cùng những người bạn cũ vào những buổi sáng nắng đẹp.
+sports,cycling,n,A2,/ˈsaɪklɪŋ/,môn đạp xe,Morning cycling along the river path is great exercise for your legs.,Đạp xe buổi sáng dọc theo con đường ven sông là bài tập tuyệt vời cho đôi chân.
+sports,skiing,n,A2,/ˈskiːɪŋ/,môn trượt tuyết,Many tourists travel to snowy mountains in winter for outdoor skiing.,Nhiều du khách đi đến những ngọn núi có tuyết vào mùa đông để trượt tuyết ngoài trời.
+sports,prize,n,A2,/praɪz/,giải thưởng,The fastest runner in the school race won a wonderful first prize.,Người chạy nhanh nhất trong cuộc đua của trường đã giành được giải nhất tuyệt vời.
+sports,record,n,A2,/ˈrekərd/,kỷ lục,She broke the national swimming record during the final race yesterday.,Cô ấy đã phá kỷ lục bơi lội quốc gia trong cuộc đua chung kết hôm qua.
+sports,score,v,A2,/skɔːr/,"ghi bàn, ghi điểm",Our team needs to score one more point to win the game.,Đội chúng tôi cần ghi thêm một điểm nữa để giành chiến thắng trận đấu.
+sports,compete,v,A2,/kəmˈpiːt/,"thi đấu, cạnh tranh",Runners from twenty countries will compete in the big city race.,Các vận động viên chạy từ hai mươi quốc gia sẽ thi đấu trong giải chạy thành phố lớn.
+sports,jump,v,A2,/dʒʌmp/,nhảy,Basketball players must jump very high to put the ball through the hoop.,Cầu thủ bóng rổ phải nhảy rất cao để đưa bóng vào rổ.
+sports,throw,v,A2,/θroʊ/,"ném, quăng",Baseball players learn how to throw the ball accurately to their teammates.,Cầu thủ bóng chày học cách ném bóng chính xác cho đồng đội.
+sports,catch,v,A2,/kætʃ/,"bắt, chụp bóng",Watch the ball closely so you can catch it with both hands.,Hãy quan sát quả bóng thật kỹ để bạn có thể bắt lấy nó bằng cả hai tay.
+sports,fair,adj,A2,/fer/,"công bằng, đúng luật",Good players always respect the rules and keep every game fair.,Những người chơi tốt luôn tôn trọng luật lệ và giữ cho mọi trận đấu công bằng.
+sports,physical,adj,A2,/ˈfɪzɪkəl/,thuộc thể chất,Regular sports practice improves your physical strength and helps you sleep well.,Luyện tập thể thao đều đặn cải thiện sức khỏe thể chất và giúp bạn ngủ ngon.
+sports,stadium,n,B1,/ˈsteɪdiəm/,sân vận động,Thousands of excited fans filled the modern stadium before the big match.,Hàng nghìn người hâm mộ phấn khích đã lấp đầy sân vận động hiện đại trước trận đấu lớn.
+sports,captain,n,B1,/ˈkæptɪn/,đội trưởng,The team captain encouraged everyone to stay calm during the second half.,Đội trưởng đã động viên mọi người giữ bình tĩnh trong suốt hiệp hai.
+sports,court,n,B1,/kɔːrt/,"sân quần vợt, sân bóng rổ",We booked an outdoor tennis court for two hours this afternoon.,Chúng tôi đã đặt một sân quần vợt ngoài trời trong hai giờ chiều nay.
+sports,net,n,B1,/net/,lưới,In tennis you must hit the yellow ball cleanly over the net.,Trong môn quần vợt bạn phải đánh quả bóng vàng gọn gàng qua lưới.
+sports,track,n,B1,/træk/,đường chạy,Athletes run around the red oval track every morning during team training.,Các vận động viên chạy quanh đường chạy hình bầu dục màu đỏ mỗi sáng khi tập luyện.
+sports,trainer,n,B1,/ˈtreɪnər/,"huấn luyện viên cá nhân, người hướng dẫn",A personal trainer showed me safe exercises for warming up before running.,Một huấn luyện viên cá nhân đã chỉ cho tôi các bài tập khởi động an toàn trước khi chạy.
+sports,tournament,n,B1,/ˈtɜːrnəmənt/,giải đấu,Sixteen school teams will play in the regional soccer tournament next month.,Mười sáu đội trường học sẽ thi đấu trong giải bóng đá khu vực vào tháng tới.
+sports,energy,n,B1,/ˈenərdʒi/,năng lượng,Playing a full soccer match takes plenty of speed and physical energy.,Thi đấu trọn vẹn một trận bóng đá đòi hỏi nhiều tốc độ và năng lượng thể chất.
+sports,challenge,n,B1,/ˈtʃælɪndʒ/,thử thách,Running a long distance race is a difficult mental and physical challenge.,Chạy một cuộc đua đường dài là một thử thách khó khăn cả về tinh thần lẫn thể chất.
+sports,kick,v,B1,/kɪk/,đá,In soccer players kick the ball hard toward the goal to score.,Trong bóng đá các cầu thủ đá bóng mạnh về phía khung thành để ghi bàn.
+sports,beat,v,B1,/biːt/,đánh bại,Our school team worked hard and managed to beat the defending champions.,Đội trường chúng tôi đã nỗ lực hết mình và đánh bại được đương kim vô địch.
+sports,competitive,adj,B1,/kəmˈpetətɪv/,"có tính cạnh tranh, hiếu thắng",My brother is very competitive and trains hard before every tennis match.,Anh trai tôi rất có tinh thần cạnh tranh và tập luyện chăm chỉ trước mỗi trận quần vợt.
+shopping,shop,n,A1,/ʃɑːp/,cửa hàng,She stopped by the small bakery shop to buy fresh bread.,Cô ấy ghé qua cửa hàng bánh nhỏ để mua bánh mì tươi.
+shopping,market,n,A1,/ˈmɑːrkɪt/,chợ,We go to the morning market to buy fresh fish and fruit.,Chúng tôi đi chợ buổi sáng để mua cá tươi và trái cây.
+shopping,supermarket,n,A1,/ˈsuːpərmɑːrkɪt/,siêu thị,The large supermarket near my home sells fresh food and drinks.,Siêu thị lớn gần nhà tôi bán thực phẩm tươi và đồ uống.
+shopping,money,n,A1,/ˈmʌni/,tiền,Make sure you bring enough money before going to the clothing store.,Hãy chắc chắn bạn mang đủ tiền trước khi đi đến cửa hàng quần áo.
+shopping,bill,n,A1,/bɪl/,hóa đơn,The cashier handed me the paper bill after I paid for everything.,Nhân viên thu ngân đưa cho tôi hóa đơn giấy sau khi tôi thanh toán mọi thứ.
+shopping,bag,n,A1,/bæɡ/,túi xách,I always bring a cloth bag when I shop at the supermarket.,Tôi luôn mang theo một chiếc túi vải khi đi mua sắm ở siêu thị.
+shopping,product,n,A1,/ˈprɑːdʌkt/,sản phẩm,Customers like this cleaning product because it works well and is safe.,Khách hàng thích sản phẩm tẩy rửa này vì nó hiệu quả và an toàn.
+shopping,buy,v,A1,/baɪ/,mua,They want to buy a warm winter jacket for their young son.,Họ muốn mua một chiếc áo khoác mùa đông ấm áp cho cậu con trai nhỏ.
+shopping,sell,v,A1,/sel/,bán,Many small shops along this street sell handmade shoes and hats.,Nhiều cửa hàng nhỏ dọc con phố này bán giày dép và mũ làm thủ công.
+shopping,pay,v,A1,/peɪ/,"trả tiền, thanh toán",You can pay by card or with cash at the front counter.,Bạn có thể thanh toán bằng thẻ hoặc tiền mặt tại quầy phía trước.
+shopping,spend,v,A1,/spend/,"tiêu tiền, chi tiêu",Try not to spend too much money on things you rarely use.,Cố gắng đừng tiêu quá nhiều tiền vào những thứ bạn ít khi dùng.
+shopping,free,adj,A1,/friː/,"miễn phí, không mất tiền",The store offers free delivery when you buy two pairs of shoes.,Cửa hàng miễn phí giao hàng khi bạn mua hai đôi giày.
+shopping,sale,n,A2,/seɪl/,"đợt giảm giá, việc bán hàng",This clothing store is having a big weekend sale on summer dresses.,Cửa hàng quần áo này đang có đợt giảm giá lớn cuối tuần cho váy mùa hè.
+shopping,item,n,A2,/ˈaɪtəm/,"món hàng, mặt hàng",Every single item on this shelf has a clear price tag attached.,Mỗi món hàng trên kệ này đều có gắn nhãn giá rõ ràng.
+shopping,gift,n,A2,/ɡɪft/,quà tặng,She bought a nice silk scarf as a birthday gift for her aunt.,Cô ấy đã mua một chiếc khăn lụa đẹp làm quà sinh nhật cho dì mình.
+shopping,quality,n,A2,/ˈkwɑːləti/,chất lượng,Customers are happy to pay slightly more for clothes of high quality.,Khách hàng sẵn sàng trả cao hơn một chút cho quần áo có chất lượng tốt.
+shopping,quantity,n,A2,/ˈkwɑːntəti/,số lượng,The factory gives a lower price when shops order a large quantity.,Nhà máy đưa ra mức giá thấp hơn khi các cửa hàng đặt số lượng lớn.
+shopping,credit,n,A2,/ˈkredɪt/,"tín dụng, thẻ tín dụng",Many shoppers prefer paying with a credit card instead of carrying cash.,Nhiều người mua sắm thích thanh toán bằng thẻ tín dụng thay vì mang tiền mặt.
+shopping,choice,n,A2,/tʃɔɪs/,"sự lựa chọn, hàng hóa để chọn",This large bookstore gives readers a wide choice of books and notebooks.,Hiệu sách lớn này mang đến cho độc giả nhiều lựa chọn về sách và sổ tay.
+shopping,fashion,n,A2,/ˈfæʃən/,"thời trang, mốt",That new store in the city center sells affordable fashion for young people.,Cửa hàng mới ở trung tâm thành phố bán đồ thời trang giá phải chăng cho giới trẻ.
+shopping,pocket,n,A2,/ˈpɑːkɪt/,"túi quần, túi áo",He kept his bus ticket and some small coins inside his coat pocket.,Anh ấy cất vé xe buýt và vài đồng xu nhỏ trong túi áo khoác.
+shopping,jewelry,n,A2,/ˈdʒuːəlri/,trang sức,The small glass display near the entrance holds silver rings and jewelry.,Tủ kính nhỏ gần lối vào trưng bày nhẫn bạc và đồ trang sức.
+shopping,offer,v,A2,/ˈɔːfər/,"chào bán, giảm giá, tặng kèm",Online shops often offer special gifts to customers during major holidays.,Các cửa hàng trực tuyến thường tặng kèm quà đặc biệt cho khách hàng vào các dịp lễ lớn.
+shopping,pick,v,A2,/pɪk/,"chọn, lựa",Take your time to pick the color and size that suit you best.,Cứ từ từ chọn màu sắc và kích cỡ phù hợp với bạn nhất nhé.
+shopping,count,v,A2,/kaʊnt/,đếm,Always count your change carefully before leaving the store counter.,Luôn đếm kỹ tiền thừa trước khi rời khỏi quầy thanh toán của cửa hàng.
+shopping,available,adj,A2,/əˈveɪləbəl/,"có sẵn, còn hàng",These white running shoes are available in all sizes at the moment.,Đôi giày chạy màu trắng này hiện đang có sẵn ở mọi kích cỡ.
+shopping,plastic,adj,A2,/ˈplæstɪk/,bằng nhựa,Many supermarkets now ask shoppers to pay extra for plastic bags.,Nhiều siêu thị hiện nay yêu cầu người mua trả thêm tiền cho túi nhựa.
+shopping,closed,adj,A2,/kloʊzd/,đóng cửa,Most small local shops are closed on public holidays in the evening.,Hầu hết các cửa hàng nhỏ ở địa phương đều đóng cửa vào buổi tối ngày lễ.
+shopping,brand,n,B1,/brænd/,"thương hiệu, nhãn hiệu",She usually buys sports shoes from a reliable local brand.,Cô ấy thường mua giày thể thao từ một thương hiệu nội địa đáng tin cậy.
+shopping,coin,n,B1,/kɔɪn/,đồng xu,I dropped a silver coin while taking my wallet out of my bag.,Tôi làm rơi một đồng xu bạc khi lấy ví ra khỏi túi xách.
+shopping,currency,n,B1,/ˈkɜːrənsi/,tiền tệ,Tourists need to change their home currency before shopping at local markets.,Du khách cần đổi tiền tệ nước mình trước khi mua sắm tại các khu chợ địa phương.
+shopping,value,n,B1,/ˈvæljuː/,giá trị,This warm wool coat offers great value for its reasonable price.,Chiếc áo khoác len ấm áp này mang lại giá trị tuyệt vời so với mức giá hợp lý.
+shopping,leather,n,B1,/ˈleðər/,da thuộc,A bag made of real leather usually lasts much longer than a cheap one.,Một chiếc túi làm bằng da thật thường bền hơn nhiều so với túi rẻ tiền.
+shopping,cotton,n,B1,/ˈkɑːtən/,"vải bông, cô tông",Shirts made from soft cotton feel cool and comfortable in hot weather.,Áo sơ mi làm từ vải bông mềm mang lại cảm giác mát mẻ và thoải mái khi trời nóng.
+shopping,deliver,v,B1,/dɪˈlɪvər/,giao hàng,The furniture store promised to deliver our new wooden table tomorrow afternoon.,Cửa hàng nội thất hứa sẽ giao chiếc bàn gỗ mới của chúng tôi vào chiều mai.
+shopping,afford,v,B1,/əˈfɔːrd/,đủ khả năng chi trả,Students often look for discounts because they cannot afford expensive brands.,Sinh viên thường tìm kiếm khuyến mãi vì họ không đủ khả năng chi trả cho các thương hiệu đắt tiền.
+shopping,exchange,v,B1,/ɪksˈtʃeɪndʒ/,"đổi, đổi hàng",You can exchange this shirt for a larger size if you keep the receipt.,Bạn có thể đổi chiếc áo sơ mi này lấy cỡ lớn hơn nếu giữ hóa đơn.
+shopping,wrap,v,B1,/ræp/,"gói, bọc",Ask the shop assistant to wrap the glass bowl carefully in paper.,Hãy nhờ nhân viên bán hàng gói chiếc bát thủy tinh cẩn thận bằng giấy.
+shopping,worth,adj,B1,/wɜːrθ/,"đáng giá, trị giá",That handmade leather belt is well worth the extra money you paid.,Chiếc thắt lưng da làm thủ công đó hoàn toàn đáng giá số tiền bạn đã trả thêm.
+shopping,medium,adj,B1,/ˈmiːdiəm/,"cỡ vừa, trung bình",The small shirt was too tight so she asked for a medium size.,Chiếc áo cỡ nhỏ hơi chật nên cô ấy đã hỏi lấy cỡ vừa.
