@@ -36,6 +36,13 @@ final pronunciationControllerProvider =
   PronunciationController.new,
 );
 
+/// Phiên luyện phát âm riêng một từ (route /pronunciation/word/:wordId) —
+/// dùng chung [PronunciationController] với onlyWordId, khóa theo wordId.
+final pronunciationWordControllerProvider =
+    AsyncNotifierProvider.autoDispose.family<PronunciationController, PronunciationState, String>(
+  (wordId) => PronunciationController(onlyWordId: wordId),
+);
+
 /// Trạng thái màn Luyện phát âm (L06).
 sealed class PronunciationState {
   const PronunciationState();
@@ -115,6 +122,11 @@ class PronunciationCompleted extends PronunciationState {
 }
 
 class PronunciationController extends AsyncNotifier<PronunciationState> {
+  PronunciationController({this.onlyWordId});
+
+  /// Khi khác null: chỉ luyện đúng từ này từ màn chi tiết từ.
+  final String? onlyWordId;
+
   ProgressRepository? _progressRepository;
   VocabularyRepository? _vocabularyRepository;
   TopicRepository? _topicRepository;
@@ -193,11 +205,18 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
         for (final p in progressList) p.wordId: p.pronunciationBestScore.round(),
       };
 
-      final words = selectPronunciationWords(
+      final selected = selectPronunciationWords(
         progress: progressList,
         activeVocabularies: visible,
         random: _random,
       );
+      final List<Vocabulary> words;
+      if (onlyWordId == null) {
+        words = selected;
+      } else {
+        final target = selected.where((v) => v.id == onlyWordId).firstOrNull;
+        words = target == null ? const [] : [target];
+      }
       if (words.isEmpty) return const PronunciationEmpty();
 
       return PronunciationActive(

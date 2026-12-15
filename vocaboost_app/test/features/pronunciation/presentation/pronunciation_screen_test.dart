@@ -104,6 +104,12 @@ GoRouter _pronunciationRouter() => GoRouter(
         GoRoute(path: '/home', builder: (_, _) => const _MarkerScaffold('HOME')),
         GoRoute(path: '/topics', builder: (_, _) => const _MarkerScaffold('TOPICS')),
         GoRoute(path: '/pronunciation', builder: (_, _) => const PronunciationScreen()),
+        GoRoute(
+          path: '/pronunciation/word/:wordId',
+          builder: (context, state) => PronunciationScreen(
+            wordId: state.pathParameters['wordId']!,
+          ),
+        ),
       ],
     );
 
@@ -864,6 +870,46 @@ void main() {
       );
       await _pumpUntil(tester, find.byKey(const Key('pronunciationMicReady')));
       expect(tester.takeException(), isNull);
+    });
+  });
+
+
+  group('chế độ một từ', () {
+    GoRouter wordRouter() => GoRouter(
+          initialLocation: '/pronunciation/word/w2',
+          routes: [
+            GoRoute(path: '/home', builder: (_, _) => const _MarkerScaffold('HOME')),
+            GoRoute(path: '/topics', builder: (_, _) => const _MarkerScaffold('TOPICS')),
+            GoRoute(
+              path: '/pronunciation/word/:wordId',
+              builder: (context, state) => PronunciationScreen(
+                wordId: state.pathParameters['wordId']!,
+              ),
+            ),
+          ],
+        );
+
+    testWidgets('chỉ hiện từ đích đã học, không hiện từ khác', (tester) async {
+      await pumpPronunciation(
+        tester,
+        router: wordRouter(),
+        vocabs: [_v('w1', 'mother'), _v('w2', 'father')],
+        progress: {'w1': _p('w1'), 'w2': _p('w2')},
+      );
+      await _pumpUntil(tester, find.byKey(const Key('pronunciationMicReady')));
+      expect(find.text('father'), findsOneWidget);
+      expect(find.text('mother'), findsNothing);
+    });
+
+    testWidgets('từ đích chưa học → thông điệp rỗng riêng', (tester) async {
+      await pumpPronunciation(
+        tester,
+        router: wordRouter(),
+        vocabs: [_v('w1', 'mother'), _v('w2', 'father')],
+        progress: {'w1': _p('w1')},
+      );
+      expect(find.byKey(const Key('pronunciation-empty')), findsOneWidget);
+      expect(find.textContaining('Bạn chưa học từ này'), findsOneWidget);
     });
   });
 

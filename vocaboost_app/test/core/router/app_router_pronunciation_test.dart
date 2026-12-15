@@ -116,4 +116,43 @@ void main() {
       expect(router.state.matchedLocation, '/admin');
     });
   });
+
+  group('route /pronunciation/word/:wordId', () {
+    testWidgets('learner truy cập được phép', (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container =
+          await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile());
+      await tester.pumpAndSettle();
+
+      router.go('/pronunciation/word/w1');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(router.state.matchedLocation, '/pronunciation/word/w1');
+    });
+
+    testWidgets('admin mở bị đưa về /admin', (tester) async {
+      prefs.setBool('onboarding_seen', true);
+      final repo = FakeAuthRepository();
+      final container =
+          await _pumpApp(tester, prefs, repo, useFakeFirestore: true);
+      final router = container.read(goRouterProvider);
+
+      repo.emitUid('u1');
+      await tester.pump();
+      repo.emitProfile(_profile(role: 'admin'));
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin');
+
+      router.go('/pronunciation/word/w1');
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/admin');
+    });
+  });
+
 }

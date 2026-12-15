@@ -26,7 +26,10 @@ import '../providers/pronunciation_providers.dart';
 /// chưa có "dừng và chấm" — người dùng ngừng nói khoảng hai giây thì app tự
 /// chấm.
 class PronunciationScreen extends ConsumerStatefulWidget {
-  const PronunciationScreen({super.key});
+  const PronunciationScreen({super.key, this.wordId});
+
+  /// Khi khác null: chỉ luyện đúng từ này (route /pronunciation/word/:wordId).
+  final String? wordId;
 
   @override
   ConsumerState<PronunciationScreen> createState() => _PronunciationScreenState();
@@ -34,6 +37,12 @@ class PronunciationScreen extends ConsumerStatefulWidget {
 
 class _PronunciationScreenState extends ConsumerState<PronunciationScreen>
     with SingleTickerProviderStateMixin {
+  /// Provider controller phiên hiện tại: chung hoặc một từ.
+  AsyncNotifierProvider<PronunciationController, PronunciationState>
+      get _controllerProvider => widget.wordId == null
+          ? pronunciationControllerProvider
+          : pronunciationWordControllerProvider(widget.wordId!);
+
   /// Animation sóng nghe: chỉ repeat() khi phase == listening; dừng ngay khi
   /// rời pha đó (để các pha khác không có animation lặp làm hỏng pumpAndSettle);
   /// dispose khi tháo màn.
@@ -69,16 +78,16 @@ class _PronunciationScreenState extends ConsumerState<PronunciationScreen>
   }
 
   void _startListening() {
-    ref.read(pronunciationControllerProvider.notifier).startListening();
+    ref.read(_controllerProvider.notifier).startListening();
   }
 
   void _cancelListening() {
-    ref.read(pronunciationControllerProvider.notifier).cancelListening();
+    ref.read(_controllerProvider.notifier).cancelListening();
   }
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(pronunciationControllerProvider);
+    final async = ref.watch(_controllerProvider);
     final state = async.value;
     _syncWave(state);
 
@@ -87,7 +96,7 @@ class _PronunciationScreenState extends ConsumerState<PronunciationScreen>
         canPop: false,
         onPopInvokedWithResult: (bool didPop, Object? result) {
           if (!didPop) {
-            ref.read(pronunciationControllerProvider.notifier).exitEarly();
+            ref.read(_controllerProvider.notifier).exitEarly();
             if (context.mounted) popOrGo(context, '/home');
           }
         },
@@ -104,7 +113,7 @@ class _PronunciationScreenState extends ConsumerState<PronunciationScreen>
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     onPressed: () {
                       ref
-                          .read(pronunciationControllerProvider.notifier)
+                          .read(_controllerProvider.notifier)
                           .exitEarly();
                       if (context.mounted) popOrGo(context, '/home');
                     },
@@ -136,11 +145,11 @@ class _PronunciationScreenState extends ConsumerState<PronunciationScreen>
           message: error is StateError
               ? error.message
               : 'Không thể khởi tạo phiên luyện phát âm.',
-          onRetry: () => ref.invalidate(pronunciationControllerProvider),
+          onRetry: () => ref.invalidate(_controllerProvider),
         ),
-      PronunciationEmpty() => const _EmptyView(),
+      PronunciationEmpty() => _EmptyView(wordId: widget.wordId),
       PronunciationCompleted() => _CompletedView(
-          onPracticeAgain: () => ref.invalidate(pronunciationControllerProvider),
+          onPracticeAgain: () => ref.invalidate(_controllerProvider),
           onHome: () => popOrGo(context, '/home'),
         ),
       PronunciationActive() => _buildActive(state),
@@ -158,7 +167,7 @@ class _PronunciationScreenState extends ConsumerState<PronunciationScreen>
             _WordHeader(
               vocab: active.current,
               onPlaySample: () =>
-                  ref.read(pronunciationControllerProvider.notifier).playSample(),
+                  ref.read(_controllerProvider.notifier).playSample(),
             ),
             const SizedBox(height: 24),
             switch (active.phase) {
@@ -181,9 +190,9 @@ class _PronunciationScreenState extends ConsumerState<PronunciationScreen>
                   active: active,
                   display: buildPronunciationDisplay(active.attempt!),
                   onRetry: () =>
-                      ref.read(pronunciationControllerProvider.notifier).retry(),
+                      ref.read(_controllerProvider.notifier).retry(),
                   onNext: () =>
-                      ref.read(pronunciationControllerProvider.notifier).next(),
+                      ref.read(_controllerProvider.notifier).next(),
                 ),
               PronunciationPhase.retry => _RetryProblemView(
                   key: const Key('pronunciation-retry'),
@@ -728,7 +737,9 @@ class _RetryProblemView extends StatelessWidget {
 }
 
 class _EmptyView extends StatelessWidget {
-  const _EmptyView();
+  const _EmptyView({this.wordId});
+
+  final String? wordId;
 
   @override
   Widget build(BuildContext context) {
@@ -741,7 +752,9 @@ class _EmptyView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Bạn chưa có từ đã học để luyện phát âm.\nHãy học vài từ trước.',
+              wordId == null
+                  ? 'Bạn chưa có từ đã học để luyện phát âm.\nHãy học vài từ trước.'
+                  : 'Bạn chưa học từ này hoặc từ này không còn khả dụng.\nHãy học từ này trước.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,

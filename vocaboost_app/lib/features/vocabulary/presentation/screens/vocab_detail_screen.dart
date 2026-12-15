@@ -123,6 +123,14 @@ class _VocabDetailScreenState extends ConsumerState<VocabDetailScreen> {
                         if (progressAsync.hasValue &&
                             progressAsync.value?[widget.wordId] != null) ...[
                           const SizedBox(height: 16),
+                          AppButton(
+                            label: 'Luyện phát âm',
+                            expanded: true,
+                            onPressed: () => context.push(
+                              '/pronunciation/word/${widget.wordId}',
+                            ),
+                          ),
+                          const SizedBox(height: 16),
                           _DueDateRow(
                             date: progressAsync
                                 .value![widget.wordId]!

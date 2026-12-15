@@ -168,6 +168,12 @@ abstract final class AppRouter {
         GoRoute(path: '/badges', builder: (_, _) => const BadgeScreen()),
         GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
         GoRoute(path: '/pronunciation', builder: (_, _) => const PronunciationScreen()),
+        GoRoute(
+          path: '/pronunciation/word/:wordId',
+          builder: (context, state) => PronunciationScreen(
+            wordId: state.pathParameters['wordId']!,
+          ),
+        ),
         GoRoute(path: '/stats', builder: (_, _) => const StatisticsScreen()),
         GoRoute(path: '/weak', builder: (_, _) => const WeakWordsScreen()),
         // Màn hình dev-only: bị loại bỏ hoàn toàn ở bản release.

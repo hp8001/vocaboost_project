@@ -25,7 +25,7 @@ import '../../../helpers/fake_vocabulary_repositories.dart';
 
 final _t0 = DateTime.utc(2026, 12, 4, 8, 0);
 
-Vocabulary v(String id, String word) => Vocabulary(
+Vocabulary v(String id, String word, {bool isActive = true}) => Vocabulary(
       id: id,
       word: word,
       meaning: 'nghĩa',
@@ -35,7 +35,7 @@ Vocabulary v(String id, String word) => Vocabulary(
       topicId: 'family',
       partOfSpeech: 'n',
       cefrLevel: 'A1',
-      isActive: true,
+      isActive: isActive,
     );
 
 WordProgress p(String wordId, {double score = 80}) => WordProgress(
@@ -148,6 +148,75 @@ void main() {
       );
       final s = await initSession();
       expect(s, isA<PronunciationEmpty>());
+    });
+  });
+
+  group('chế độ một từ', () {
+    Future<PronunciationState> initWordSession(String wordId) async {
+      final provider = pronunciationWordControllerProvider(wordId);
+      final sub = container.listen(provider, (_, _) {});
+      addTearDown(sub.close);
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (DateTime.now().isBefore(deadline)) {
+        final state = container.read(provider).value;
+        if (state != null && state is! PronunciationLoading) return state;
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      fail('Chờ trạng thái một từ quá lâu.');
+    }
+
+    test('wordId hợp lệ → chỉ một từ đó dù có từ khác điểm thấp hơn', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana'), v('w2', 'apple')],
+        progress: {'w1': p('w1', score: 80), 'w2': p('w2', score: 10)},
+      );
+      final s = activeOrFail(await initWordSession('w1'));
+      expect(s.total, 1);
+      expect(s.words.map((e) => e.id).toList(), ['w1']);
+    });
+
+    test('chưa học từ đích → PronunciationEmpty', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana'), v('w2', 'apple')],
+        progress: {'w2': p('w2')},
+      );
+      expect(await initWordSession('w1'), isA<PronunciationEmpty>());
+    });
+
+    test('từ đích bị ẩn/không còn → PronunciationEmpty', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana', isActive: false)],
+        progress: {'w1': p('w1')},
+      );
+      expect(await initWordSession('w1'), isA<PronunciationEmpty>());
+    });
+
+    test('từ đích cụm quá dài → PronunciationEmpty', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'one two three four')],
+        progress: {'w1': p('w1')},
+      );
+      expect(await initWordSession('w1'), isA<PronunciationEmpty>());
+    });
+
+    test('chấm xong từ đích → Completed và sink nhận đúng một phiên pronunciation', () async {
+      container = makeContainer(
+        vocabs: [v('w1', 'banana')],
+        progress: {'w1': p('w1', score: 60)},
+      );
+      activeOrFail(await initWordSession('w1'));
+      final provider = pronunciationWordControllerProvider('w1');
+      speech.outcome = const SpeechRecognitionOutcome.success(
+        recognizedWords: 'banana',
+        confidence: 0.9,
+        hasConfidenceRating: true,
+      );
+      await container.read(provider.notifier).startListening();
+      container.read(provider.notifier).next();
+      expect(container.read(provider).value, isA<PronunciationCompleted>());
+      expect(sessionSink.accepted, hasLength(1));
+      expect(sessionSink.accepted.single.sessionType, SessionType.pronunciation);
+      expect(sessionSink.accepted.single.wordsStudied, 1);
     });
   });
 

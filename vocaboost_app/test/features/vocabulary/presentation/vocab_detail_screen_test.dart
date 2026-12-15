@@ -90,6 +90,12 @@ Future<GoRouter> pumpDetail(
         ),
       ),
       GoRoute(
+        path: '/pronunciation/word/:wordId',
+        builder: (_, _) => const Scaffold(
+          body: Center(child: Text('PRONUNCIATION_WORD')),
+        ),
+      ),
+      GoRoute(
         path: '/learn/:topicId/word/:wordId',
         builder: (context, state) => FlashcardScreen(
           topicId: state.pathParameters['topicId']!,
@@ -309,6 +315,47 @@ void main() {
       );
 
       expect(find.text('Hạn ôn:'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+
+  group('VocabDetailScreen — nút Luyện phát âm', () {
+    testWidgets('từ đã học → hiện nút Luyện phát âm', (tester) async {
+      await pumpDetail(
+        tester,
+        progress: FakeProgressRepository(
+          progressByWord: {'w2': _storedProgress('w2')},
+        ),
+      );
+      expect(find.text('Luyện phát âm'), findsOneWidget);
+    });
+
+    testWidgets('từ mới → không hiện nút Luyện phát âm', (tester) async {
+      await pumpDetail(tester);
+      expect(find.text('Luyện phát âm'), findsNothing);
+    });
+
+    testWidgets('bấm nút → điều hướng đúng route một từ', (tester) async {
+      final r = await pumpDetail(
+        tester,
+        progress: FakeProgressRepository(
+          progressByWord: {'w2': _storedProgress('w2')},
+        ),
+      );
+      await tester.tap(find.text('Luyện phát âm'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(r.state.matchedLocation, '/pronunciation/word/w2');
+      expect(find.text('PRONUNCIATION_WORD'), findsOneWidget);
+    });
+
+    testWidgets('lỗi đọc progress → không hiện nút, màn không crash', (tester) async {
+      await pumpDetail(
+        tester,
+        progress: FakeProgressRepository(errorToThrow: Exception('boom')),
+      );
+      expect(find.text('Luyện phát âm'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });
