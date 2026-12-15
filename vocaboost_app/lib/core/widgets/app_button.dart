@@ -62,49 +62,80 @@ class AppButton extends StatelessWidget {
 
     final showBorder = variant == AppButtonVariant.outlined || variant == AppButtonVariant.danger;
 
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: onPressed,
+    final enabled = onPressed != null;
+
+    // Phần thân nút NHÌN THẤY (cao 40, bo 20). Khi [expanded] = true nút kéo
+    // giãn đầy bề ngang khung cha (khớp CSS `.btn width:100%`) và nội dung được
+    // căn giữa; khi [expanded] = false nút co gọn bao quanh chữ + padding.
+    // LƯU Ý: KHÔNG đặt alignment trên Container (Container có alignment sẽ mở
+    // rộng full-width khi có constraint cha). Thay vào đó dùng Row với
+    // mainAxisSize theo [expanded] + mainAxisAlignment.center để căn giữa nội
+    // dung chỉ khi nút full-width.
+    final visibleButton = Container(
+      height: 40,
+      width: expanded ? double.infinity : null,
+      padding: EdgeInsets.symmetric(
+        horizontal: variant == AppButtonVariant.text ? 12 : horizontalPadding,
+      ),
+      decoration: BoxDecoration(
+        color: background,
         borderRadius: BorderRadius.circular(20),
-        child: SizedBox(
-          height: 48,
-          width: expanded ? double.infinity : null,
-          child: Center(
-            child: AnimatedOpacity(
-              opacity: onPressed == null ? 0.38 : 1,
-              duration: const Duration(milliseconds: 150),
-              child: Container(
-                height: 40,
-                padding: EdgeInsets.symmetric(
-                  horizontal: variant == AppButtonVariant.text ? 12 : horizontalPadding,
-                ),
-                decoration: BoxDecoration(
-                  color: background,
-                  borderRadius: BorderRadius.circular(20),
-                  border: showBorder ? Border.all(color: border, width: 1) : null,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null) ...[
-                      icon!,
-                      const SizedBox(width: 8),
-                    ],
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.center,
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textStyle?.copyWith(color: foreground),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+        border: showBorder ? Border.all(color: border, width: 1) : null,
+      ),
+      child: Row(
+        mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (icon != null) ...[
+            icon!,
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.center,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textStyle?.copyWith(color: foreground),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    // Vùng chạm tối thiểu 48 = phần nút nhìn thấy (cao 40) + 4px đệm dọc vô
+    // hình mỗi bên (qua Padding). GestureDetector bao đúng kích thước này, nên
+    // vùng chạm luôn bám sát bề ngang nút (expanded → full-width; ngược lại →
+    // gọn theo nội dung), không phình thừa sang hai bên. Hiệu ứng nhấn/focus/
+    // hover do InkWell vẽ trong đúng phần nhìn thấy 40×W (bo 20), không tràn ra
+    // phần đệm dọc.
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      onTap: enabled ? onPressed : null,
+      excludeSemantics: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: GestureDetector(
+          key: const ValueKey('AppButtonTouchTarget'),
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: enabled ? onPressed : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: InkWell(
+              onTap: enabled ? onPressed : null,
+              customBorder: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: AnimatedOpacity(
+                opacity: enabled ? 1 : 0.38,
+                duration: const Duration(milliseconds: 150),
+                child: visibleButton,
               ),
             ),
           ),

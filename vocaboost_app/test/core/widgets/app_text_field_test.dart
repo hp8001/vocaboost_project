@@ -182,4 +182,90 @@ void main() {
       expect(labelStyle?.color, AppColors.success);
     });
   });
+
+  // ---- P14a-1 (A2): MỘT viền duy nhất cho ô nhập ----
+  InputDecoration? innerDecoration(WidgetTester tester) =>
+      tester.widget<TextField>(
+        find.descendant(of: find.byType(AppTextField), matching: find.byType(TextField)),
+      ).decoration;
+
+  BoxBorder? outerBorder(WidgetTester tester) {
+    for (final e in tester.elementList(
+      find.descendant(of: find.byType(AppTextField), matching: find.byType(Container)),
+    )) {
+      final decoration = (e.widget as Container).decoration;
+      if (decoration is BoxDecoration && decoration.border != null) {
+        return decoration.border;
+      }
+    }
+    fail('Không tìm thấy viền ngoài');
+  }
+
+  int borderedContainerCount(WidgetTester tester) {
+    var count = 0;
+    for (final e in tester.elementList(
+      find.descendant(of: find.byType(AppTextField), matching: find.byType(Container)),
+    )) {
+      final decoration = (e.widget as Container).decoration;
+      if (decoration is BoxDecoration && decoration.border != null) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  group('AppTextField một viền (P14a-1)', () {
+    testWidgets('bên trong: mọi border của TextField đều InputBorder.none (mặc định)', (tester) async {
+      await tester.pumpWidget(wrap(const AppTextField(label: 'Email')));
+      final dec = innerDecoration(tester)!;
+      expect(dec.border, InputBorder.none);
+      expect(dec.enabledBorder, InputBorder.none);
+      expect(dec.focusedBorder, InputBorder.none);
+      expect(dec.errorBorder, InputBorder.none);
+      expect(dec.focusedErrorBorder, InputBorder.none);
+      expect(dec.disabledBorder, InputBorder.none);
+    });
+
+    testWidgets('chỉ MỘT Container có viền trong subtree (Container ngoài)', (tester) async {
+      await tester.pumpWidget(wrap(const AppTextField(label: 'Email')));
+      expect(borderedContainerCount(tester), 1);
+      expect(outerBorder(tester), isNotNull);
+    });
+
+    testWidgets('focus: viền ngoài primary 2px; bên trong vẫn none', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(wrap(AppTextField(label: 'Email', focusNode: focusNode)));
+      focusNode.requestFocus();
+      await tester.pump();
+      final border = outerBorder(tester)!;
+      expect(border.top.color, Theme.of(tester.element(find.byType(AppTextField))).colorScheme.primary);
+      expect(border.top.width, 2);
+      expect(innerDecoration(tester)!.focusedBorder, InputBorder.none);
+    });
+
+    testWidgets('errorText: viền ngoài error 2px; bên trong vẫn none', (tester) async {
+      await tester.pumpWidget(wrap(const AppTextField(label: 'Mật khẩu', errorText: 'Sai rồi.')));
+      final border = outerBorder(tester)!;
+      expect(border.top.color, Theme.of(tester.element(find.byType(AppTextField))).colorScheme.error);
+      expect(border.top.width, 2);
+      expect(innerDecoration(tester)!.errorBorder, InputBorder.none);
+    });
+
+    testWidgets('showSuccess: viền ngoài success 1px (hành vi hiện hữu); bên trong vẫn none', (tester) async {
+      await tester.pumpWidget(wrap(const AppTextField(label: 'Email', showSuccess: true)));
+      final border = outerBorder(tester)!;
+      expect(border.top.color, AppColors.success);
+      expect(border.top.width, 1);
+      expect(innerDecoration(tester)!.enabledBorder, InputBorder.none);
+    });
+
+    testWidgets('enabled:false: bên trong none, viền ngoài outline 1px', (tester) async {
+      await tester.pumpWidget(wrap(const AppTextField(label: 'Email', enabled: false)));
+      expect(innerDecoration(tester)!.disabledBorder, InputBorder.none);
+      final border = outerBorder(tester)!;
+      expect(border.top.color, Theme.of(tester.element(find.byType(AppTextField))).colorScheme.outline);
+      expect(border.top.width, 1);
+    });
+  });
 }

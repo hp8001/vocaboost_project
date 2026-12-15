@@ -589,6 +589,7 @@ class _ResultView extends StatelessWidget {
                 key: const Key('pronunciationRetryBtn'),
                 label: 'Thử lại',
                 variant: AppButtonVariant.outlined,
+                expanded: true,
                 onPressed: onRetry,
               ),
             ),
@@ -597,6 +598,7 @@ class _ResultView extends StatelessWidget {
               child: AppButton(
                 key: const Key('pronunciationNext'),
                 label: isLast ? 'Hoàn thành' : 'Từ tiếp theo',
+                expanded: true,
                 onPressed: onNext,
               ),
             ),

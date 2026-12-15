@@ -789,6 +789,25 @@ void main() {
       expect(sink.accepted, isEmpty);
     });
   });
+  group('không overflow ở 360×640 textScale 1.3 (P14a-1)', () {
+    testWidgets('ready view không exception (từ đã học + nút mẫu/micro)', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await pumpPronunciation(
+        tester,
+        vocabs: [_v('w1', 'mother'), _v('w2', 'father')],
+        progress: {'w1': _p('w1'), 'w2': _p('w2')},
+      );
+      await _pumpUntil(tester, find.byKey(const Key('pronunciationMicReady')));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
 }
 
 

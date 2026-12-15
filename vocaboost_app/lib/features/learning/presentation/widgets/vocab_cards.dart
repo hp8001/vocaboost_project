@@ -172,6 +172,7 @@ class RatingButtons extends StatelessWidget {
               label: label,
               variant: AppButtonVariant.outlined,
               horizontalPadding: 8,
+              expanded: true,
               onPressed: () => onRate(rating),
             ),
           ),

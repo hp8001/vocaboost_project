@@ -166,6 +166,7 @@ class _AdminTopicFormScreenState extends ConsumerState<AdminTopicFormScreen> {
                 child: AppButton(
                   label: 'Hủy',
                   variant: AppButtonVariant.outlined,
+                  expanded: true,
                   onPressed: _saving ? null : () => context.pop(),
                 ),
               ),
@@ -173,6 +174,7 @@ class _AdminTopicFormScreenState extends ConsumerState<AdminTopicFormScreen> {
               Expanded(
                 child: AppButton(
                   label: _saving ? 'Đang lưu…' : 'Lưu',
+                  expanded: true,
                   onPressed: _saving ? null : _save,
                 ),
               ),

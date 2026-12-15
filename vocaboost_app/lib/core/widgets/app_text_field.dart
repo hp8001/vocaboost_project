@@ -179,6 +179,18 @@ class _AppTextFieldState extends State<AppTextField> {
                     decoration: InputDecoration.collapsed(
                       hintText: widget.hintText,
                       hintStyle: textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+                    ).copyWith(
+                      // Vô hiệu hóa MỌI viền của TextField bên trong để chỉ còn
+                      // MỘT viền do Container ngoài vẽ (1px outline / 2px primary
+                      // khi focus / 2px error / success). Nếu không, inputDecorationTheme
+                      // toàn cục (app_theme.dart) sẽ lấp đầy các border null qua
+                      // InputDecoration.applyDefaults → vẽ thêm viền thứ hai.
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      focusedErrorBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
                     ),
                   ),
                 ),

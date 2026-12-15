@@ -206,6 +206,7 @@ class _AdminVocabFormScreenState extends ConsumerState<AdminVocabFormScreen> {
                 child: AppButton(
                   label: 'Hủy',
                   variant: AppButtonVariant.outlined,
+                  expanded: true,
                   onPressed: _saving ? null : () => context.pop(),
                 ),
               ),
@@ -213,6 +214,7 @@ class _AdminVocabFormScreenState extends ConsumerState<AdminVocabFormScreen> {
               Expanded(
                 child: AppButton(
                   label: _saving ? 'Đang lưu…' : 'Lưu',
+                  expanded: true,
                   onPressed: _saving ? null : _save,
                 ),
               ),
@@ -220,10 +222,15 @@ class _AdminVocabFormScreenState extends ConsumerState<AdminVocabFormScreen> {
           ),
           if (!widget.isCreate) ...[
             const SizedBox(height: 16),
-            AppButton(
-              label: 'Xóa từ',
-              variant: AppButtonVariant.danger,
-              onPressed: _saving ? null : _delete,
+            // Form dùng Column(stretch) nên bọc Align để nút Xóa từ vẫn gọn
+            // theo nội dung (không bị kéo giãn lấp đầy bề ngang khung cha).
+            Align(
+              alignment: Alignment.center,
+              child: AppButton(
+                label: 'Xóa từ',
+                variant: AppButtonVariant.danger,
+                onPressed: _saving ? null : _delete,
+              ),
             ),
           ],
         ],
