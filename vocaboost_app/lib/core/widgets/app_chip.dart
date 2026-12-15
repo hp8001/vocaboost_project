@@ -79,7 +79,10 @@ class AppChip extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
-        child: pill(),
+        child: SizedBox(
+          height: 48,
+          child: Align(alignment: Alignment.center, child: pill()),
+        ),
       ),
     );
   }

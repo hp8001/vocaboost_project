@@ -93,6 +93,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             AppTopBar(
               title: 'Tạo tài khoản',
               leading: IconButton(
+                tooltip: 'Quay lại',
                 onPressed: _busy ? null : () => context.go('/login'),
                 icon: Icon(
                   Icons.chevron_left,
@@ -170,7 +171,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         variant: AppButtonVariant.outlined,
                         label: 'Tiếp tục với Google',
                         expanded: true,
-                        icon: const _GoogleIcon(),
                         onPressed: _busy ? null : _signInWithGoogle,
                       ),
                       const SizedBox(height: 16),
@@ -214,20 +214,4 @@ class _OrDivider extends StatelessWidget {
   }
 }
 
-class _GoogleIcon extends StatelessWidget {
-  const _GoogleIcon();
 
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: 24,
-      height: 24,
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Icon(Icons.image_outlined, size: 16, color: scheme.primary),
-    );
-  }
-}

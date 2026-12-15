@@ -127,6 +127,7 @@ class _BadgeScreenState extends ConsumerState<BadgeScreen> {
             AppTopBar(
               title: 'Huy hiệu',
               leading: IconButton(
+                tooltip: 'Quay lại',
                 icon: const Icon(Icons.arrow_back),
                 color: scheme.onSurfaceVariant,
                 onPressed: () => popOrGo(context, '/home'),

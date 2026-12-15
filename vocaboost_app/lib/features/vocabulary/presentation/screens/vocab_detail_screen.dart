@@ -90,6 +90,7 @@ class _VocabDetailScreenState extends ConsumerState<VocabDetailScreen> {
             AppTopBar(
               title: title,
               leading: IconButton(
+                tooltip: 'Quay lại',
                 icon: const Icon(Icons.arrow_back),
                 color: scheme.onSurfaceVariant,
                 onPressed: () => context.pop(),

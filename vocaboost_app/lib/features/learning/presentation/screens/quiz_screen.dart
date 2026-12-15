@@ -117,6 +117,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               AppTopBar(
                 title: 'Trắc nghiệm',
                 leading: IconButton(
+                  tooltip: 'Đóng',
                   icon: const Icon(Icons.close),
                   color: scheme.onSurfaceVariant,
                   onPressed: _handleBack,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:vocaboost_app/core/constants/asset_paths.dart';
 import 'package:vocaboost_app/core/constants/auth_constants.dart';
 import 'package:vocaboost_app/core/constants/ui_constants.dart';
 import 'package:vocaboost_app/features/auth/presentation/providers/auth_providers.dart';
@@ -81,6 +82,17 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
+  });
+
+  testWidgets('P14a-2 — dùng logo thật thay PlaceholderImage', (tester) async {
+    final repo = FakeAuthRepository();
+    await _pumpSplash(tester, prefs, repo);
+
+    final images = tester.widgetList<Image>(find.byType(Image)).toList();
+    expect(images, hasLength(1));
+    expect((images.single.image as AssetImage).assetName, AssetPaths.logo);
+    expect(images.single.excludeFromSemantics, isTrue);
+    await _flushTimers(tester);
   });
 
   testWidgets('D — hiển thị slogan mới, không còn slogan cũ', (tester) async {

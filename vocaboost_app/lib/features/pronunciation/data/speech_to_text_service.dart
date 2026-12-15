@@ -703,6 +703,7 @@ class SpeechToTextService implements SpeechRecognitionService {
     } else if (error is ListenFailedException) {
       message = error.message ?? 'Lỗi khi bắt đầu lượt nghe.';
     } else {
+      if (kDebugMode) debugPrint('SpeechToText listen error: $error');
       message = error.toString();
     }
     return SpeechRecognitionOutcome.failure(message);

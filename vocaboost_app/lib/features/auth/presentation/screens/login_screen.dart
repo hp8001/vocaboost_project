@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/asset_paths.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/placeholder_image.dart';
 import '../../../../core/constants/ui_constants.dart';
 import '../../domain/auth_validator.dart';
 import '../providers/auth_providers.dart';
@@ -75,11 +75,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Column(
             children: [
               const SizedBox(height: 96),
-              const PlaceholderImage(
-                size: 96,
-                borderRadius: 24,
-                icon: Icons.image_outlined,
-                iconSize: 48,
+              const SizedBox(
+                width: 96,
+                height: 96,
+                child: Image(
+                  image: AssetImage(AssetPaths.logo),
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                ),
               ),
               const SizedBox(height: 16),
               Text(
@@ -144,7 +147,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   variant: AppButtonVariant.outlined,
                   label: 'Tiếp tục với Google',
                   expanded: true,
-                  icon: const _GoogleIcon(),
                   onPressed: _busy ? null : _signInWithGoogle,
                 ),
               ),
@@ -189,20 +191,4 @@ class _OrDivider extends StatelessWidget {
   }
 }
 
-class _GoogleIcon extends StatelessWidget {
-  const _GoogleIcon();
 
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: 24,
-      height: 24,
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Icon(Icons.image_outlined, size: 16, color: scheme.primary),
-    );
-  }
-}

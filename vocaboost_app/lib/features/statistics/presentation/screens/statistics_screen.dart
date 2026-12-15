@@ -48,6 +48,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
             AppTopBar(
               title: 'Thống kê',
               leading: IconButton(
+                tooltip: 'Quay lại',
                 key: const Key('statsBackButton'),
                 icon: const Icon(Icons.arrow_back),
                 color: Theme.of(context).colorScheme.onSurfaceVariant,

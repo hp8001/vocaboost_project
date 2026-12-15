@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -99,6 +98,7 @@ class _PronunciationScreenState extends ConsumerState<PronunciationScreen>
                 AppTopBar(
                   title: 'Luyện phát âm',
                   leading: IconButton(
+                    tooltip: 'Quay lại',
                     key: const Key('pronunciationBack'),
                     icon: const Icon(Icons.arrow_back),
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -195,7 +195,6 @@ class _PronunciationScreenState extends ConsumerState<PronunciationScreen>
                   key: const Key('pronunciation-speechproblem'),
                   buttonKey: const Key('pronunciationMicSpeechProblem'),
                   message: _speechProblemMessage(active.speechProblemType!),
-                  detail: kDebugMode ? active.speechProblemMessage : null,
                   onStart: _startListening,
                 ),
             },
@@ -683,11 +682,9 @@ class _RetryProblemView extends StatelessWidget {
     required this.message,
     required this.buttonKey,
     required this.onStart,
-    this.detail,
   });
 
   final String message;
-  final String? detail;
   final Key buttonKey;
   final VoidCallback onStart;
 
@@ -715,17 +712,6 @@ class _RetryProblemView extends StatelessWidget {
             ],
           ),
         ),
-        if (detail != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            'Chi tiết kỹ thuật: $detail',
-            key: const Key('pronunciation-speechproblem-detail'),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
         const SizedBox(height: 32),
         Center(child: _MicButton(key: buttonKey, onTap: onStart)),
         const SizedBox(height: 12),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:vocaboost_app/core/constants/asset_paths.dart';
 import 'package:vocaboost_app/core/widgets/app_button.dart';
 import 'package:vocaboost_app/core/widgets/app_card.dart';
 import 'package:vocaboost_app/core/utils/clock.dart';
@@ -231,6 +232,12 @@ void main() {
       await pumpReview(tester, progress: FakeProgressRepository());
       await settle(tester);
       expect(find.text('Hết từ cần ôn hôm nay'), findsOneWidget);
+      // P14a-2 bổ sung: trạng thái hết từ dùng logo thật, không còn ô icon giả.
+      final images = tester.widgetList<Image>(find.byType(Image)).toList();
+      expect(images, hasLength(1));
+      expect((images.single.image as AssetImage).assetName, AssetPaths.logo);
+      expect(images.single.excludeFromSemantics, isTrue);
+      expect(find.byIcon(Icons.image_outlined), findsNothing);
       await tester.tap(find.text('Học từ mới'));
       await settle(tester);
       expect(find.text('TOPICS'), findsOneWidget);

@@ -296,6 +296,7 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
         case PermissionDeniedOutcome():
           _speechProblem(s, SpeechProblemType.permissionDenied);
         case UnavailableOutcome(:final detail):
+          if (kDebugMode) debugPrint('Pronunciation unavailable: $detail');
           _speechProblem(s, SpeechProblemType.unavailable, message: detail);
         case LocaleUnavailableOutcome():
           _speechProblem(s, SpeechProblemType.localeUnavailable);
@@ -402,6 +403,7 @@ class PronunciationController extends AsyncNotifier<PronunciationState> {
         if (_cancelRequested) {
           _backToReady(s);
         } else {
+          if (kDebugMode) debugPrint('Pronunciation error: $e');
           _speechProblem(s, SpeechProblemType.failure, message: '$e');
         }
       }

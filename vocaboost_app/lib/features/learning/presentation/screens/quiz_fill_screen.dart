@@ -78,6 +78,7 @@ class _QuizFillScreenState extends ConsumerState<QuizFillScreen> {
               AppTopBar(
                 title: 'Điền từ',
                 leading: IconButton(
+                  tooltip: 'Đóng',
                   icon: const Icon(Icons.close),
                   color: scheme.onSurfaceVariant,
                   onPressed: _handleBack,

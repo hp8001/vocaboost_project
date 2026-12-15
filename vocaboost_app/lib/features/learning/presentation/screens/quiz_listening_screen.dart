@@ -184,6 +184,7 @@ class _QuizListeningScreenState extends ConsumerState<QuizListeningScreen> {
               AppTopBar(
                 title: 'Nghe và gõ',
                 leading: IconButton(
+                  tooltip: 'Đóng',
                   icon: const Icon(Icons.close),
                   color: scheme.onSurfaceVariant,
                   onPressed: _handleBack,

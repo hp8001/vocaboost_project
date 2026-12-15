@@ -42,6 +42,7 @@ class _WeakWordsScreenState extends ConsumerState<WeakWordsScreen> {
             AppTopBar(
               title: 'Từ yếu',
               leading: IconButton(
+                tooltip: 'Quay lại',
                 key: const Key('weakWordsBackButton'),
                 icon: const Icon(Icons.arrow_back),
                 color: scheme.onSurfaceVariant,

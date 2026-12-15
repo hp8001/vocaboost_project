@@ -1,31 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/constants/asset_paths.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/placeholder_image.dart';
 import '../providers/auth_providers.dart';
 
 class _OnboardingSlide {
-  const _OnboardingSlide({required this.icon, required this.title, required this.body});
+  const _OnboardingSlide({required this.imagePath, required this.title, required this.body});
 
-  final IconData icon;
+  final String imagePath;
   final String title;
   final String body;
 }
 
 const _slides = <_OnboardingSlide>[
   _OnboardingSlide(
-    icon: Icons.grid_view_outlined,
+    imagePath: AssetPaths.onboarding1,
     title: 'Học từ mới mỗi ngày',
     body: 'Mỗi chủ đề có từ vựng kèm phiên âm, ví dụ và phát âm mẫu để bạn học nhanh và nhớ rõ.',
   ),
   _OnboardingSlide(
-    icon: Icons.refresh,
+    imagePath: AssetPaths.onboarding2,
     title: 'Ôn đúng lúc sắp quên',
     body: 'VocaBoost tính ngày ôn tiếp theo cho từng từ, nên bạn chỉ ôn những từ thật sự cần.',
   ),
   _OnboardingSlide(
-    icon: Icons.mic_outlined,
+    imagePath: AssetPaths.onboarding3,
     title: 'Luyện phát âm, nhận điểm ngay',
     body: 'Đọc to từ vựng vào micro và xem điểm cùng gợi ý sửa lỗi sau mỗi lần thử.',
   ),
@@ -111,12 +111,31 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           // vừa khớp bố cục trên màn ~800px, vừa co giãn trên màn ngắn
           // mà không bị overflow (yêu cầu: giãn nội dung, không đổi tỉ lệ).
           const Expanded(child: SizedBox.shrink()),
-          PlaceholderImage(
-            width: 280,
-            height: 280,
-            borderRadius: 28,
-            icon: slide.icon,
-            iconSize: 96,
+          Flexible(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Khung luôn vuông theo chiều cao khả dụng (tối đa 280):
+                // ảnh gốc 840x840 vào khung vuông với BoxFit.cover hiện đủ,
+                // không bị cắt cạnh như khi ép thấp riêng chiều cao.
+                final side = constraints.maxHeight > 280
+                    ? 280.0
+                    : constraints.maxHeight;
+                return Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(28),
+                    child: SizedBox(
+                      width: side,
+                      height: side,
+                      child: Image.asset(
+                        slide.imagePath,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
           const SizedBox(height: 32),
           Text(slide.title, style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),

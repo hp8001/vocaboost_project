@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/asset_paths.dart';
 import '../../../../core/router/navigation_utils.dart';
 import '../../../../core/services/tts_service.dart';
 import '../../../../core/utils/date_utils.dart';
@@ -104,6 +105,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               AppTopBar(
                 title: 'Ôn tập',
                 leading: IconButton(
+                  tooltip: 'Quay lại',
                   icon: const Icon(Icons.arrow_back),
                   color: scheme.onSurfaceVariant,
                   onPressed: _handleBack,
@@ -276,17 +278,13 @@ class _EmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                Icons.image_outlined,
-                color: theme.colorScheme.primary,
+            const SizedBox(
+              width: 96,
+              height: 96,
+              child: Image(
+                image: AssetImage(AssetPaths.logo),
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
               ),
             ),
             const SizedBox(height: 16),

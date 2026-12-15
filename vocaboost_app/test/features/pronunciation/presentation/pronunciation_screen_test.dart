@@ -15,6 +15,7 @@ import 'package:vocaboost_app/features/learning/presentation/providers/learning_
 import 'package:vocaboost_app/features/learning/presentation/providers/quiz_providers.dart';
 import 'package:vocaboost_app/features/pronunciation/data/speech_to_text_service.dart';
 import 'package:vocaboost_app/features/pronunciation/domain/speech_recognition_result.dart';
+import 'package:vocaboost_app/features/pronunciation/domain/speech_recognition_service.dart';
 import 'package:vocaboost_app/features/pronunciation/presentation/providers/pronunciation_providers.dart';
 import 'package:vocaboost_app/features/pronunciation/presentation/screens/pronunciation_screen.dart';
 import 'package:vocaboost_app/features/vocabulary/domain/vocabulary.dart';
@@ -25,6 +26,20 @@ import '../../../helpers/fake_progress_repository.dart';
 import '../../../helpers/fake_pronunciation_services.dart';
 import '../../../helpers/fake_study_session_sink.dart';
 import '../../../helpers/fake_vocabulary_repositories.dart';
+
+/// Service ném exception chứa chuỗi giả lập để đi qua đường catch ('$e')
+/// của controller (P14a-2).
+class _ThrowingSpeechRecognitionService implements SpeechRecognitionService {
+  @override
+  Future<SpeechRecognitionOutcome> listenOnce() async =>
+      throw Exception('EXCEPTION_GIA_LAP_456');
+
+  @override
+  Future<void> cancel() async {}
+
+  @override
+  Future<void> dispose() async {}
+}
 
 final _t0 = DateTime.utc(2026, 12, 4, 8, 0);
 
@@ -97,7 +112,7 @@ Future<ProviderContainer> pumpPronunciation(
   List<Vocabulary> vocabs = const [],
   Map<String, WordProgress> progress = const {},
   FakeProgressRepository? progressRepo,
-  GatedSpeechRecognitionService? speech,
+  SpeechRecognitionService? speech,
   FakeMlKitLanguageDetectionService? mlKit,
   RecordingTtsService? tts,
   GoRouter? router,
@@ -654,7 +669,7 @@ void main() {
       });
     }
 
-    testWidgets('unavailable kèm detail → hiện dòng Chi tiết kỹ thuật (debug)', (tester) async {
+    testWidgets('unavailable kèm detail → KHÔNG hiện Chi tiết kỹ thuật', (tester) async {
       final speech = GatedSpeechRecognitionService(<String>[]);
       speech.outcome = const UnavailableOutcome(detail: 'listen timeout');
       await pumpPronunciation(
@@ -669,9 +684,53 @@ void main() {
 
       expect(
         find.byKey(const Key('pronunciation-speechproblem-detail')),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(find.text('Chi tiết kỹ thuật: listen timeout'), findsOneWidget);
+      expect(find.textContaining('Chi tiết kỹ thuật'), findsNothing);
+      expect(find.textContaining('listen timeout'), findsNothing);
+      expect(find.byKey(const Key('pronunciationMicSpeechProblem')), findsOneWidget);
+    });
+
+    testWidgets('FailureOutcome chứa chuỗi giả lập → màn lỗi không lộ chuỗi thô',
+        (tester) async {
+      final speech = GatedSpeechRecognitionService(<String>[]);
+      speech.outcome =
+          const SpeechRecognitionOutcome.failure('EXCEPTION_GIA_LAP_123');
+      await pumpPronunciation(
+        tester,
+        vocabs: [_v('w1', 'mother')],
+        progress: {'w1': _p('w1')},
+        speech: speech,
+      );
+
+      await tester.tap(find.byKey(const Key('pronunciationMicReady')));
+      await _pumpUntil(tester, find.byKey(const Key('pronunciation-speechproblem')));
+
+      expect(find.textContaining('EXCEPTION_GIA_LAP_123'), findsNothing);
+      expect(find.textContaining('Chi tiết kỹ thuật'), findsNothing);
+      expect(find.text('Không nhận dạng được giọng nói. Hãy thử lại.'),
+          findsOneWidget);
+      expect(find.byKey(const Key('pronunciationMicSpeechProblem')), findsOneWidget);
+    });
+
+    testWidgets('service ném exception chứa chuỗi giả lập → màn lỗi không lộ chuỗi thô',
+        (tester) async {
+      final speech = _ThrowingSpeechRecognitionService();
+      await pumpPronunciation(
+        tester,
+        vocabs: [_v('w1', 'mother')],
+        progress: {'w1': _p('w1')},
+        speech: speech,
+      );
+
+      await tester.tap(find.byKey(const Key('pronunciationMicReady')));
+      await _pumpUntil(tester, find.byKey(const Key('pronunciation-speechproblem')));
+
+      expect(find.textContaining('EXCEPTION_GIA_LAP_456'), findsNothing);
+      expect(find.textContaining('Chi tiết kỹ thuật'), findsNothing);
+      expect(find.text('Không nhận dạng được giọng nói. Hãy thử lại.'),
+          findsOneWidget);
+      expect(find.byKey(const Key('pronunciationMicSpeechProblem')), findsOneWidget);
     });
   });
 

@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/constants/asset_paths.dart';
 import '../../../../core/constants/auth_constants.dart';
 import '../../../../core/constants/ui_constants.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/placeholder_image.dart';
 import '../providers/auth_providers.dart';
 import '../splash_status_message.dart';
 
@@ -124,11 +124,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const PlaceholderImage(
-                size: 96,
-                borderRadius: 24,
-                icon: Icons.image_outlined,
-                iconSize: 48,
+              const SizedBox(
+                width: 96,
+                height: 96,
+                child: Image(
+                  image: AssetImage(AssetPaths.logo),
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                ),
               ),
               const SizedBox(height: 16),
               Text(
