@@ -11,3 +11,11 @@ abstract final class SplashConstants {
   /// mới hiện thông báo thiếu hồ sơ.
   static const Duration profileMissingGrace = Duration(seconds: 3);
 }
+
+/// Hằng số màn Quên mật khẩu.
+abstract final class PasswordResetConstants {
+  PasswordResetConstants._();
+
+  /// Thời gian chờ giữa hai lần gửi email đặt lại mật khẩu.
+  static const Duration resendCooldown = Duration(seconds: 60);
+}

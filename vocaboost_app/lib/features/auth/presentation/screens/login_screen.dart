@@ -66,6 +66,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ..showSnackBar(SnackBar(content: Text(info.message)));
   }
 
+  void _openForgotPassword() {
+    context.go('/forgot-password', extra: _emailController.text.trim());
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -155,6 +159,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 variant: AppButtonVariant.text,
                 label: 'Chưa có tài khoản? Đăng ký',
                 onPressed: _busy ? null : () => context.go('/register'),
+              ),
+              AppButton(
+                variant: AppButtonVariant.text,
+                label: 'Quên mật khẩu?',
+                onPressed: _busy ? null : _openForgotPassword,
               ),
               const SizedBox(height: 24),
             ],

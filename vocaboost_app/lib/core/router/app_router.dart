@@ -14,6 +14,7 @@ import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/onboarding_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
+import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/learning/domain/quiz_engine.dart';
 import '../../features/learning/presentation/screens/flashcard_screen.dart';
@@ -94,6 +95,12 @@ abstract final class AppRouter {
         GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
         GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
         GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+        GoRoute(
+          path: '/forgot-password',
+          builder: (_, state) => ForgotPasswordScreen(
+            initialEmail: state.extra is String ? state.extra as String : null,
+          ),
+        ),
         GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
         GoRoute(path: '/admin', builder: (_, _) => const AdminHomeScreen()),
         GoRoute(path: '/admin/users', builder: (_, _) => const AdminUsersScreen()),
@@ -191,7 +198,7 @@ abstract final class AppRouter {
     return switch (destination) {
       AuthDestination.splash => const ['/'],
       AuthDestination.onboarding => const ['/onboarding'],
-      AuthDestination.login => const ['/login', '/register'],
+      AuthDestination.login => const ['/login', '/register', '/forgot-password'],
       AuthDestination.home => const [
         '/home',
         '/topics',
